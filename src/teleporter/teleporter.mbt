@@ -1,14 +1,14 @@
 ///|
 pub(all) struct TeleporterConfig {
-  width : Int
-  height : Int
-  num_clusters : Int
-  teleporters_per_cluster : Int
+  width : Int32
+  height : Int32
+  num_clusters : Int32
+  teleporters_per_cluster : Int32
 }
 
 ///|
 pub fn TeleporterConfig::default() -> TeleporterConfig {
-  { width: 50, height: 30, num_clusters: 4, teleporters_per_cluster: 2 }
+  { width: 50, height: 30, num_clusters: 4, teleporters_per_cluster: 2, }
 }
 
 ///|
@@ -17,10 +17,9 @@ pub(all) struct TeleporterResult {
   rooms : Array[@types.Room]
 }
 
-///| Divide the map into cluster regions (vertical strips)
-fn compute_cluster_regions(
-  config : TeleporterConfig
-) -> Array[@types.Rect] {
+///|
+/// Divide the map into cluster regions (vertical strips)
+fn compute_cluster_regions(config : TeleporterConfig) -> Array[@types.Rect] {
   let regions : Array[@types.Rect] = []
   let strip_w = (config.width - 2) / config.num_clusters
   for i in 0..<config.num_clusters {
@@ -30,18 +29,19 @@ fn compute_cluster_regions(
     } else {
       strip_w
     }
-    regions.push({ x, y: 1, w, h: config.height - 2 })
+    regions.push({ x, y: 1, w, h: config.height - 2, })
   }
   regions
 }
 
-///| Place 2-3 rooms within a cluster region
+///|
+/// Place 2-3 rooms within a cluster region
 fn place_cluster_rooms(
   region : @types.Rect,
   rooms : Array[@types.Room],
-  rng : @types.RNG
-) -> Array[Int] {
-  let room_ids : Array[Int] = []
+  rng : @types.RNG,
+) -> Array[Int32] {
+  let room_ids : Array[Int32] = []
   let num_rooms_in_cluster = rng.rand_range(2, 4)
   let min_size = 4
   let max_size = 6
@@ -58,7 +58,7 @@ fn place_cluster_rooms(
     for _ in 0..<40 {
       let rx = rng.rand_range(region.x + 1, region.x + region.w - actual_w)
       let ry = rng.rand_range(region.y + 1, region.y + region.h - actual_h)
-      let rect : @types.Rect = { x: rx, y: ry, w: actual_w, h: actual_h }
+      let rect : @types.Rect = { x: rx, y: ry, w: actual_w, h: actual_h, }
       let mut overlaps = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -72,31 +72,32 @@ fn place_cluster_rooms(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         let id = rooms.length()
-        rooms.push({ rect, id })
+        rooms.push({ rect, id, })
         room_ids.push(id)
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       // Fallback
       let rx = rng.rand_range(region.x + 1, region.x + region.w - actual_w)
       let ry = rng.rand_range(region.y + 1, region.y + region.h - actual_h)
       let id = rooms.length()
-      rooms.push({ rect: { x: rx, y: ry, w: actual_w, h: actual_h }, id })
+      rooms.push({ rect: { x: rx, y: ry, w: actual_w, h: actual_h, }, id, })
       room_ids.push(id)
     }
   }
   room_ids
 }
 
-///| Connect rooms within a cluster using corridors
+///|
+/// Connect rooms within a cluster using corridors
 fn connect_cluster_rooms(
   grid : @types.Grid2D,
   rooms : Array[@types.Room],
-  room_ids : Array[Int]
+  room_ids : Array[Int32],
 ) -> Unit {
   for i in 0..<(room_ids.length() - 1) {
     let from = rooms[room_ids[i]].rect.center()
@@ -105,13 +106,14 @@ fn connect_cluster_rooms(
   }
 }
 
-///| Place teleporter pads (Key tiles) linking two clusters
+///|
+/// Place teleporter pads (Key tiles) linking two clusters
 fn place_teleporter_pair(
   grid : @types.Grid2D,
   rooms : Array[@types.Room],
-  cluster_a_ids : Array[Int],
-  cluster_b_ids : Array[Int],
-  rng : @types.RNG
+  cluster_a_ids : Array[Int32],
+  cluster_b_ids : Array[Int32],
+  rng : @types.RNG,
 ) -> Unit {
   if cluster_a_ids.length() == 0 || cluster_b_ids.length() == 0 {
     return
@@ -128,18 +130,19 @@ fn place_teleporter_pair(
   grid.set(pos_b.x, pos_b.y, @types.Key)
 }
 
-///| Find a floor tile near the room edge for teleporter placement
+///|
+/// Find a floor tile near the room edge for teleporter placement
 fn find_teleporter_spot(
   grid : @types.Grid2D,
   room : @types.Room,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> @types.Point {
   // Try random positions inside the room
   for _ in 0..<20 {
     let x = rng.rand_range(room.rect.x + 1, room.rect.x + room.rect.w - 1)
     let y = rng.rand_range(room.rect.y + 1, room.rect.y + room.rect.h - 1)
     if grid.in_bounds(x, y) && grid.get(x, y) == @types.Floor {
-      return { x, y }
+      return { x, y, }
     }
   }
   // Fallback: room center
@@ -149,13 +152,13 @@ fn find_teleporter_spot(
 ///|
 pub fn generate(
   config : TeleporterConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> TeleporterResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
   let regions = compute_cluster_regions(config)
   // Build room IDs per cluster
-  let cluster_room_ids : Array[Array[Int]] = []
+  let cluster_room_ids : Array[Array[Int32]] = []
   for region in regions {
     let ids = place_cluster_rooms(region, rooms, rng)
     cluster_room_ids.push(ids)
@@ -175,7 +178,11 @@ pub fn generate(
       let next = (i + 1) % cluster_room_ids.length()
       if next != i {
         place_teleporter_pair(
-          grid, rooms, cluster_room_ids[i], cluster_room_ids[next], rng,
+          grid,
+          rooms,
+          cluster_room_ids[i],
+          cluster_room_ids[next],
+          rng,
         )
       }
     }
@@ -193,5 +200,5 @@ pub fn generate(
       grid.set(goal_center.x, goal_center.y, @types.Goal)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

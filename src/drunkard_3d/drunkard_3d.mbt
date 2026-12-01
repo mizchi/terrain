@@ -1,30 +1,33 @@
 ///|
 pub(all) struct Drunkard3dConfig {
-  width : Int
-  height : Int
-  depth : Int
+  width : Int32
+  height : Int32
+  depth : Int32
   fill_ratio : Double
   climb_chance : Double
 }
 
 ///|
 pub fn Drunkard3dConfig::default() -> Drunkard3dConfig {
-  { width: 40, height: 20, depth: 3, fill_ratio: 0.3, climb_chance: 0.1 }
+  { width: 40, height: 20, depth: 3, fill_ratio: 0.3, climb_chance: 0.1, }
 }
 
 ///|
 pub(all) struct Drunkard3dResult {
   grid : @types.Grid3D
-  steps_taken : Int
+  steps_taken : Int32
 }
 
 ///|
 pub fn generate(
   config : Drunkard3dConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Drunkard3dResult {
   let grid = @types.Grid3D::make(
-    config.width, config.height, config.depth, @types.Wall,
+    config.width,
+    config.height,
+    config.depth,
+    @types.Wall,
   )
   let total_cells = config.width * config.height * config.depth
   let target_floors = (total_cells.to_double() * config.fill_ratio).to_int()
@@ -66,5 +69,5 @@ pub fn generate(
       }
     }
   }
-  { grid, steps_taken: steps }
+  { grid, steps_taken: steps, }
 }

@@ -1,12 +1,12 @@
 ///|
 pub(all) struct GosperConfig {
-  width : Int
-  height : Int
-  order : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  order : Int32
+  corridor_width : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -32,11 +32,12 @@ pub(all) struct GosperResult {
 // Axiom: "A"
 // Rules: A -> "A-B--B+A++AA+B-"
 //        B -> "+A-BB--B-A++A+B"
+
 ///|
-fn expand_gosper(order : Int) -> String {
+fn expand_gosper(order : Int32) -> String {
   let mut current = "A"
   for _ in 0..<order {
-    let next = StringBuilder::new()
+    let next = StringBuilder::StringBuilder()
     let chars = current.to_array()
     for c in chars {
       match c {
@@ -63,9 +64,10 @@ fn expand_gosper(order : Int) -> String {
 //   3: West      (-1, 0)
 //   4: SW        (-1, 1)
 //   5: SE        (0, 1)
+
 ///|
-fn hex_dx(dir : Int) -> Int {
-  let d = ((dir % 6) + 6) % 6
+fn hex_dx(dir : Int32) -> Int32 {
+  let d = (dir % 6 + 6) % 6
   match d {
     0 => 1
     1 => 1
@@ -78,8 +80,8 @@ fn hex_dx(dir : Int) -> Int {
 }
 
 ///|
-fn hex_dy(dir : Int) -> Int {
-  let d = ((dir % 6) + 6) % 6
+fn hex_dy(dir : Int32) -> Int32 {
+  let d = (dir % 6 + 6) % 6
   match d {
     0 => 0
     1 => -1
@@ -99,11 +101,11 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
   let lstr = expand_gosper(config.order)
   let chars = lstr.to_array()
   // First pass: compute raw path coordinates to find bounding box
-  let raw_points : Array[(Int, Int)] = []
+  let raw_points : Array[(Int32, Int32)] = []
   let mut rx = 0
   let mut ry = 0
   let mut dir = 0
-  let turning_indices : Array[Int] = []
+  let turning_indices : Array[Int32] = []
   raw_points.push((rx, ry))
   for c in chars {
     match c {
@@ -127,7 +129,7 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
     }
   }
   if raw_points.length() == 0 {
-    return { grid, rooms }
+    return { grid, rooms, }
   }
   // Find bounding box of raw points
   let mut min_x = raw_points[0].0
@@ -172,18 +174,16 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
   let mut prev_gx = -1
   let mut prev_gy = -1
   for p in raw_points {
-    let gx = margin +
-      ((p.0 - min_x).to_double() * scale).to_int()
-    let gy = margin +
-      ((p.1 - min_y).to_double() * scale).to_int()
+    let gx = margin + ((p.0 - min_x).to_double() * scale).to_int()
+    let gy = margin + ((p.1 - min_y).to_double() * scale).to_int()
     // Dedup consecutive identical grid points
     if gx == prev_gx && gy == prev_gy {
-      grid_points.push({ x: gx, y: gy })
+      grid_points.push({ x: gx, y: gy, })
       continue
     }
     prev_gx = gx
     prev_gy = gy
-    grid_points.push({ x: gx, y: gy })
+    grid_points.push({ x: gx, y: gy, })
     // Carve this point
     carve_wide_gosper(grid, gx, gy, config.corridor_width)
     // Connect to previous
@@ -198,7 +198,7 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
     if idx >= grid_points.length() {
       continue
     }
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let p = grid_points[idx]
@@ -206,11 +206,13 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
     let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rx = p.x - rw / 2
     let ry = p.y - rh / 2
-    if rx < 1 || ry < 1 || rx + rw >= config.width - 1 || ry + rh >= config.height -
-    1 {
+    if rx < 1 ||
+      ry < 1 ||
+      rx + rw >= config.width - 1 ||
+      ry + rh >= config.height - 1 {
       continue
     }
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     let mut overlaps = false
     for r in rooms {
       let padded : @types.Rect = {
@@ -224,9 +226,9 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
         break
       }
     }
-    if not(overlaps) {
+    if !overlaps {
       grid.fill_rect(rect, @types.Floor)
-      rooms.push({ rect, id: room_id })
+      rooms.push({ rect, id: room_id, })
       room_id += 1
     }
   }
@@ -241,19 +243,19 @@ pub fn generate(config : GosperConfig, rng : @types.RNG) -> GosperResult {
       grid.set(goal.x, goal.y, @types.Goal)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn carve_wide_gosper(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  width : Int
+  x : Int32,
+  y : Int32,
+  width : Int32,
 ) -> Unit {
   let half = width / 2
-  for dy in -half..=half {
-    for dx in -half..=half {
+  for dy in -half..<=half {
+    for dx in -half..<=half {
       let nx = x + dx
       let ny = y + dy
       if grid.in_bounds(nx, ny) && grid.get(nx, ny) == @types.Wall {
@@ -266,11 +268,11 @@ fn carve_wide_gosper(
 ///|
 fn carve_line_gosper(
   grid : @types.Grid2D,
-  x0 : Int,
-  y0 : Int,
-  x1 : Int,
-  y1 : Int,
-  width : Int
+  x0 : Int32,
+  y0 : Int32,
+  x1 : Int32,
+  y1 : Int32,
+  width : Int32,
 ) -> Unit {
   let mut x = x0
   let mut y = y0

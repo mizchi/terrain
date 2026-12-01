@@ -1,15 +1,15 @@
 ///|
 pub(all) struct MultifloorBspConfig {
-  width : Int
-  height : Int
-  depth : Int
-  min_room_size : Int
-  stair_count : Int
+  width : Int32
+  height : Int32
+  depth : Int32
+  min_room_size : Int32
+  stair_count : Int32
 }
 
 ///|
 pub fn MultifloorBspConfig::default() -> MultifloorBspConfig {
-  { width: 40, height: 20, depth: 3, min_room_size: 4, stair_count: 2 }
+  { width: 40, height: 20, depth: 3, min_room_size: 4, stair_count: 2, }
 }
 
 ///|
@@ -29,13 +29,13 @@ priv struct BspNode {
 ///|
 fn split_node(
   rect : @types.Rect,
-  depth : Int,
-  max_depth : Int,
-  min_size : Int,
-  rng : @types.RNG
+  depth : Int32,
+  max_depth : Int32,
+  min_size : Int32,
+  rng : @types.RNG,
 ) -> BspNode {
   if depth >= max_depth || (rect.w < min_size * 2 && rect.h < min_size * 2) {
-    return { rect, left: None, right: None, room: None }
+    return { rect, left: None, right: None, room: None, }
   }
   let horizontal = if rect.w > rect.h * 2 {
     false
@@ -46,7 +46,7 @@ fn split_node(
   }
   if horizontal {
     if rect.h < min_size * 2 {
-      return { rect, left: None, right: None, room: None }
+      return { rect, left: None, right: None, room: None, }
     }
     let split_y = rng.rand_range(rect.y + min_size, rect.y + rect.h - min_size)
     let top : @types.Rect = {
@@ -63,10 +63,10 @@ fn split_node(
     }
     let left = split_node(top, depth + 1, max_depth, min_size, rng)
     let right = split_node(bottom, depth + 1, max_depth, min_size, rng)
-    { rect, left: Some(left), right: Some(right), room: None }
+    { rect, left: Some(left), right: Some(right), room: None, }
   } else {
     if rect.w < min_size * 2 {
-      return { rect, left: None, right: None, room: None }
+      return { rect, left: None, right: None, room: None, }
     }
     let split_x = rng.rand_range(rect.x + min_size, rect.x + rect.w - min_size)
     let left_rect : @types.Rect = {
@@ -83,23 +83,23 @@ fn split_node(
     }
     let left = split_node(left_rect, depth + 1, max_depth, min_size, rng)
     let right = split_node(right_rect, depth + 1, max_depth, min_size, rng)
-    { rect, left: Some(left), right: Some(right), room: None }
+    { rect, left: Some(left), right: Some(right), room: None, }
   }
 }
 
 ///|
 fn place_rooms(
   node : BspNode,
-  min_size : Int,
+  min_size : Int32,
   rng : @types.RNG,
   rooms : Array[@types.Room],
-  room_id_offset : Int
+  room_id_offset : Int32,
 ) -> BspNode {
   match (node.left, node.right) {
     (Some(l), Some(r)) => {
       let new_left = place_rooms(l, min_size, rng, rooms, room_id_offset)
       let new_right = place_rooms(r, min_size, rng, rooms, room_id_offset)
-      { ..node, left: Some(new_left), right: Some(new_right) }
+      { ..node, left: Some(new_left), right: Some(new_right), }
     }
     _ => {
       let r = node.rect
@@ -119,7 +119,7 @@ fn place_rooms(
           id: room_id_offset + rooms.length(),
         }
         rooms.push(room)
-        { ..node, room: Some(room_rect) }
+        { ..node, room: Some(room_rect), }
       } else {
         node
       }
@@ -163,9 +163,14 @@ fn connect_rooms(node : BspNode, grid : @types.Grid2D) -> Unit {
 ///|
 pub fn generate(
   config : MultifloorBspConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> MultifloorBspResult {
-  let grid = @types.Grid3D::make(config.width, config.height, config.depth, @types.Wall)
+  let grid = @types.Grid3D::make(
+    config.width,
+    config.height,
+    config.depth,
+    @types.Wall,
+  )
   let all_rooms : Array[@types.Room] = []
   // Per-layer room lists for stair placement
   let layer_rooms : Array[Array[@types.Room]] = []
@@ -181,9 +186,19 @@ pub fn generate(
     let rooms : Array[@types.Room] = []
     let max_bsp_depth = 4
     let tree = split_node(
-      full_rect, 0, max_bsp_depth, config.min_room_size, rng,
+      full_rect,
+      0,
+      max_bsp_depth,
+      config.min_room_size,
+      rng,
     )
-    let tree = place_rooms(tree, config.min_room_size, rng, rooms, all_rooms.length())
+    let tree = place_rooms(
+      tree,
+      config.min_room_size,
+      rng,
+      rooms,
+      all_rooms.length(),
+    )
     for room in rooms {
       layer.fill_rect(room.rect, @types.Floor)
     }
@@ -226,5 +241,5 @@ pub fn generate(
       grid.set(ca.x, ca.y, z + 1, @types.Door)
     }
   }
-  { grid, rooms: all_rooms }
+  { grid, rooms: all_rooms, }
 }

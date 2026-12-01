@@ -1,26 +1,27 @@
 ///|
 pub(all) struct DrunkardConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   fill_ratio : Double
-  max_steps : Int
+  max_steps : Int32
 }
 
 ///|
 pub fn DrunkardConfig::default() -> DrunkardConfig {
-  { width: 40, height: 20, fill_ratio: 0.4, max_steps: 5000 }
+  { width: 40, height: 20, fill_ratio: 0.4, max_steps: 5000, }
 }
 
 ///|
 pub(all) struct DrunkardResult {
   grid : @types.Grid2D
-  steps_taken : Int
+  steps_taken : Int32
 }
 
 ///|
 pub fn generate(config : DrunkardConfig, rng : @types.RNG) -> DrunkardResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
-  let target_floors = (config.width.to_double() * config.height.to_double() *
+  let target_floors = (config.width.to_double() *
+  config.height.to_double() *
   config.fill_ratio).to_int()
   let mut x = config.width / 2
   let mut y = config.height / 2
@@ -42,5 +43,5 @@ pub fn generate(config : DrunkardConfig, rng : @types.RNG) -> DrunkardResult {
     }
     steps += 1
   }
-  { grid, steps_taken: steps }
+  { grid, steps_taken: steps, }
 }

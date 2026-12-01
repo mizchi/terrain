@@ -1,11 +1,12 @@
 ///|
+#derive(Debug)
 pub(all) struct GridMetrics {
   open_ratio : Double
-  room_count : Int
+  room_count : Int32
   connectivity : Bool
-  largest_component : Int
-  dead_end_count : Int
-} derive(Show)
+  largest_component : Int32
+  dead_end_count : Int32
+}
 
 ///|
 fn is_walkable(tile : Tile) -> Bool {
@@ -16,10 +17,14 @@ fn is_walkable(tile : Tile) -> Bool {
 }
 
 ///|
-pub fn flood_fill(grid : Grid2D, start_x : Int, start_y : Int) -> Array[Point] {
+pub fn flood_fill(
+  grid : Grid2D,
+  start_x : Int32,
+  start_y : Int32,
+) -> Array[Point] {
   let visited : Array[Point] = []
   let seen = Array::make(grid.width * grid.height, false)
-  let stack : Array[Point] = [{ x: start_x, y: start_y }]
+  let stack : Array[Point] = [{ x: start_x, y: start_y, }]
   seen[start_y * grid.width + start_x] = true
   while stack.length() > 0 {
     let p = stack.pop().unwrap()
@@ -27,7 +32,7 @@ pub fn flood_fill(grid : Grid2D, start_x : Int, start_y : Int) -> Array[Point] {
     let neighbors = grid.neighbors4(p.x, p.y)
     for n in neighbors {
       let idx = n.y * grid.width + n.x
-      if not(seen[idx]) && is_walkable(grid.get(n.x, n.y)) {
+      if !seen[idx] && is_walkable(grid.get(n.x, n.y)) {
         seen[idx] = true
         stack.push(n)
       }
@@ -37,7 +42,7 @@ pub fn flood_fill(grid : Grid2D, start_x : Int, start_y : Int) -> Array[Point] {
 }
 
 ///|
-pub fn compute_metrics(grid : Grid2D, room_count : Int) -> GridMetrics {
+pub fn compute_metrics(grid : Grid2D, room_count : Int32) -> GridMetrics {
   let total = grid.width * grid.height
   let mut walkable = 0
   let mut dead_ends = 0
@@ -47,7 +52,7 @@ pub fn compute_metrics(grid : Grid2D, room_count : Int) -> GridMetrics {
       if is_walkable(grid.get(x, y)) {
         walkable += 1
         if first_walkable is None {
-          first_walkable = Some({ x, y })
+          first_walkable = Some({ x, y, })
         }
         // Count dead ends: walkable with exactly 1 walkable neighbor
         let mut adj = 0
@@ -82,4 +87,9 @@ pub fn compute_metrics(grid : Grid2D, room_count : Int) -> GridMetrics {
     largest_component: largest,
     dead_end_count: dead_ends,
   }
+}
+
+///|
+pub impl Show for GridMetrics with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
 }

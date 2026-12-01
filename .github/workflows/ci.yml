@@ -22,10 +22,9 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Moon update
         run: moon update
-      - name: Remove JS-only packages for native
-        if: matrix.target == 'native'
-        run: rm -rf src/web
       - name: Moon check
         run: moon check --deny-warn --target ${{ matrix.target }}
       - name: Moon test
         run: moon test --target ${{ matrix.target }}
+      - name: Build
+        run: moon build --target ${{ matrix.target }} --release

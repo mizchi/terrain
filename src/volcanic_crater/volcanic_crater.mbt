@@ -1,8 +1,8 @@
 ///|
 pub(all) struct VolcanicCraterConfig {
-  width : Int
-  height : Int
-  max_height : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
   crater_ratio : Double
   vent_chance : Double
 }
@@ -27,7 +27,7 @@ pub(all) struct VolcanicCraterResult {
 ///|
 pub fn generate(
   config : VolcanicCraterConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> VolcanicCraterResult {
   let w = config.width
   let h = config.height
@@ -59,7 +59,9 @@ pub fn generate(
       // Normalized crater distance
       let crater_ex = dx.to_double() / rim_rx.to_double()
       let crater_ey = dy.to_double() / rim_ry.to_double()
-      let crater_dist = sqrt_approx(crater_ex * crater_ex + crater_ey * crater_ey)
+      let crater_dist = sqrt_approx(
+        crater_ex * crater_ex + crater_ey * crater_ey,
+      )
       // Add noise for realism
       let noise = (rng.next_int(3) - 1).to_double() * 0.05
       let noisy_dist = dist_norm + noise
@@ -68,7 +70,11 @@ pub fn generate(
         // Lava lake at the very center
         let inner_ratio = crater_dist / 0.7
         let lake_h = (inner_ratio * 2.0).to_int()
-        if lake_h < 1 { 0 } else { lake_h }
+        if lake_h < 1 {
+          0
+        } else {
+          lake_h
+        }
       } else if crater_dist < 1.0 {
         // Inner crater wall - steep rise to rim
         let wall_t = (crater_dist - 0.7) / 0.3
@@ -79,7 +85,11 @@ pub fn generate(
           (1.0 - rim_rx.to_double() / rx.to_double())
         let slope_h = config.max_height -
           (outer_t * config.max_height.to_double()).to_int()
-        if slope_h < 1 { 1 } else { slope_h }
+        if slope_h < 1 {
+          1
+        } else {
+          slope_h
+        }
       }
       let clamped = if cell_h > config.max_height {
         config.max_height
@@ -121,8 +131,8 @@ pub fn generate(
       let mut min_y = h
       let mut max_x = 0
       let mut max_y = 0
-      for dy in -cave_size..=cave_size {
-        for dx in -cave_size..=cave_size {
+      for dy in -cave_size..<=cave_size {
+        for dx in -cave_size..<=cave_size {
           if dx * dx + dy * dy <= cave_size * cave_size {
             let px = vx + dx
             let py = vy + dy
@@ -130,35 +140,39 @@ pub fn generate(
               grid.set(px, py, @types.Floor)
               let vent_h = config.max_height / 2 + rng.next_int(2)
               grid.set_height(px, py, vent_h)
-              if px < min_x { min_x = px }
-              if py < min_y { min_y = py }
-              if px > max_x { max_x = px }
-              if py > max_y { max_y = py }
+              if px < min_x {
+                min_x = px
+              }
+              if py < min_y {
+                min_y = py
+              }
+              if px > max_x {
+                max_x = px
+              }
+              if py > max_y {
+                max_y = py
+              }
             }
           }
         }
       }
       if max_x >= min_x && max_y >= min_y {
-        rooms.push(
-          {
-            rect: {
-              x: min_x,
-              y: min_y,
-              w: max_x - min_x + 1,
-              h: max_y - min_y + 1,
-            },
-            id: room_id,
+        rooms.push({
+          rect: {
+            x: min_x,
+            y: min_y,
+            w: max_x - min_x + 1,
+            h: max_y - min_y + 1,
           },
-        )
+          id: room_id,
+        })
         room_id += 1
       }
       // Carve a tunnel from the vent outward through the rim
       let tunnel_len = 3 + rng.next_int(4)
-      for ti in 1..=tunnel_len {
-        let tx = vx +
-          (ti.to_double() * cos_approx(angle + 3.14159)).to_int()
-        let ty = vy +
-          (ti.to_double() * sin_approx(angle + 3.14159)).to_int()
+      for ti in 1..<=tunnel_len {
+        let tx = vx + (ti.to_double() * cos_approx(angle + 3.14159)).to_int()
+        let ty = vy + (ti.to_double() * sin_approx(angle + 3.14159)).to_int()
         if grid.in_bounds(tx, ty) {
           grid.set(tx, ty, @types.Corridor)
           let tunnel_h = config.max_height / 2 +
@@ -191,7 +205,7 @@ pub fn generate(
   if grid.in_bounds(goal_x, goal_y) {
     grid.set(goal_x, goal_y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -199,15 +213,15 @@ fn carve_arc_corridor(
   grid : @types.HeightGrid,
   from : @types.Point,
   to : @types.Point,
-  cx : Int,
-  cy : Int
+  cx : Int32,
+  cy : Int32,
 ) -> Unit {
   // Walk from `from` to `to` along the arc around (cx, cy)
   let steps = abs(from.x - to.x) + abs(from.y - to.y)
   if steps == 0 {
     return
   }
-  for s in 0..=steps {
+  for s in 0..<=steps {
     let t = s.to_double() / steps.to_double()
     let ix = from.x + ((to.x - from.x).to_double() * t).to_int()
     let iy = from.y + ((to.y - from.y).to_double() * t).to_int()
@@ -270,12 +284,16 @@ fn sqrt_approx(x : Double) -> Double {
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn isqrt(n : Int) -> Int {
+fn isqrt(n : Int32) -> Int32 {
   if n <= 0 {
     return 0
   }

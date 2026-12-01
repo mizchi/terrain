@@ -1,7 +1,7 @@
 ///|
 pub(all) struct DiamondSquareConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   roughness : Double
   threshold : Double
   initial_range : Double
@@ -22,13 +22,13 @@ pub fn DiamondSquareConfig::default() -> DiamondSquareConfig {
 pub(all) struct DiamondSquareResult {
   grid : @types.Grid2D
   rooms : Array[@types.Room]
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
 pub fn generate(
   config : DiamondSquareConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> DiamondSquareResult {
   // Find power-of-2 size that covers both dimensions
   let max_dim = config.width.max(config.height)
@@ -87,8 +87,7 @@ pub fn generate(
           count = count + 1
         }
         if count > 0 {
-          hmap[y * size + x] = sum / count.to_double() +
-            rand_offset(rng, range)
+          hmap[y * size + x] = sum / count.to_double() + rand_offset(rng, range)
         }
         x = x + step
       }
@@ -101,8 +100,12 @@ pub fn generate(
   let mut min_val = hmap[0]
   let mut max_val = hmap[0]
   for v in hmap {
-    if v < min_val { min_val = v }
-    if v > max_val { max_val = v }
+    if v < min_val {
+      min_val = v
+    }
+    if v > max_val {
+      max_val = v
+    }
   }
   let spread = max_val - min_val
   if spread > 0.0001 {
@@ -131,7 +134,7 @@ pub fn generate(
   let rooms = find_rooms(grid, config)
   // Place Start and Goal
   place_start_goal(grid, config)
-  { grid, rooms, open_cells }
+  { grid, rooms, open_cells, }
 }
 
 ///|
@@ -147,7 +150,7 @@ fn rand_offset(rng : @types.RNG, range : Double) -> Double {
 ///|
 fn ensure_connectivity(
   grid : @types.Grid2D,
-  config : DiamondSquareConfig
+  config : DiamondSquareConfig,
 ) -> Unit {
   let visited = Array::make(config.width * config.height, false)
   let components : Array[Array[@types.Point]] = []
@@ -155,7 +158,7 @@ fn ensure_connectivity(
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
       let t = grid.get(x, y)
-      if not(visited[idx]) && (t == @types.Floor || t == @types.Door) {
+      if !visited[idx] && (t == @types.Floor || t == @types.Door) {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * config.width + p.x] = true
@@ -188,7 +191,7 @@ fn ensure_connectivity(
 ///|
 fn find_rooms(
   grid : @types.Grid2D,
-  config : DiamondSquareConfig
+  config : DiamondSquareConfig,
 ) -> Array[@types.Room] {
   let visited = Array::make(config.width * config.height, false)
   let rooms : Array[@types.Room] = []
@@ -196,7 +199,7 @@ fn find_rooms(
   for y in 1..<(config.height - 1) {
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         let mut min_x = config.width
         let mut min_y = config.height
@@ -204,10 +207,18 @@ fn find_rooms(
         let mut max_y = 0
         for p in comp {
           visited[p.y * config.width + p.x] = true
-          if p.x < min_x { min_x = p.x }
-          if p.y < min_y { min_y = p.y }
-          if p.x > max_x { max_x = p.x }
-          if p.y > max_y { max_y = p.y }
+          if p.x < min_x {
+            min_x = p.x
+          }
+          if p.y < min_y {
+            min_y = p.y
+          }
+          if p.x > max_x {
+            max_x = p.x
+          }
+          if p.y > max_y {
+            max_y = p.y
+          }
         }
         if comp.length() > 4 {
           rooms.push({
@@ -228,15 +239,12 @@ fn find_rooms(
 }
 
 ///|
-fn place_start_goal(
-  grid : @types.Grid2D,
-  config : DiamondSquareConfig
-) -> Unit {
+fn place_start_goal(grid : @types.Grid2D, config : DiamondSquareConfig) -> Unit {
   let mut start_set = false
   let mut goal_set = false
   for y in 1..<(config.height - 1) {
     for x in 1..<(config.width - 1) {
-      if not(start_set) && grid.get(x, y) == @types.Floor {
+      if !start_set && grid.get(x, y) == @types.Floor {
         grid.set(x, y, @types.Start)
         start_set = true
       }
@@ -244,7 +252,7 @@ fn place_start_goal(
   }
   for y = config.height - 2; y > 0; y = y - 1 {
     for x = config.width - 2; x > 0; x = x - 1 {
-      if not(goal_set) && grid.get(x, y) == @types.Floor {
+      if !goal_set && grid.get(x, y) == @types.Floor {
         grid.set(x, y, @types.Goal)
         goal_set = true
       }

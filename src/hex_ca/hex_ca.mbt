@@ -1,22 +1,29 @@
 ///|
 pub(all) struct HexCaConfig {
-  cols : Int
-  rows : Int
+  cols : Int32
+  rows : Int32
   initial_fill : Double
-  iterations : Int
-  birth : Int
-  survival : Int
+  iterations : Int32
+  birth : Int32
+  survival : Int32
 }
 
 ///|
 pub fn HexCaConfig::default() -> HexCaConfig {
-  { cols: 30, rows: 20, initial_fill: 0.45, iterations: 6, birth: 4, survival: 3 }
+  {
+    cols: 30,
+    rows: 20,
+    initial_fill: 0.45,
+    iterations: 6,
+    birth: 4,
+    survival: 3,
+  }
 }
 
 ///|
 pub(all) struct HexCaResult {
   grid : @types.HexGrid
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
@@ -82,11 +89,11 @@ pub fn generate(config : HexCaConfig, rng : @types.RNG) -> HexCaResult {
   let mut open_count = 0
   for r in 0..<rows {
     for c in 0..<cols {
-      if not(cells[r * cols + c]) {
+      if !cells[r * cols + c] {
         grid.set(c, r, @types.Floor)
         open_count += 1
       }
     }
   }
-  { grid, open_cells: open_count }
+  { grid, open_cells: open_count, }
 }

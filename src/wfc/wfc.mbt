@@ -1,20 +1,20 @@
 ///|
 pub(all) struct WfcConfig {
-  width : Int
-  height : Int
-  max_retries : Int
+  width : Int32
+  height : Int32
+  max_retries : Int32
 }
 
 ///|
 pub fn WfcConfig::default() -> WfcConfig {
-  { width: 20, height: 12, max_retries: 10 }
+  { width: 20, height: 12, max_retries: 10, }
 }
 
 ///|
 pub(all) struct WfcResult {
   grid : @types.Grid2D
   success : Bool
-  retries : Int
+  retries : Int32
 }
 
 // WFC tile types for dungeon generation
@@ -26,11 +26,11 @@ pub(all) struct WfcResult {
 priv struct WfcCell {
   possible : Array[Bool] // which tile IDs are possible
   collapsed : Bool
-  mut tile_id : Int // -1 if not collapsed
+  mut tile_id : Int32 // -1 if not collapsed
 }
 
 ///|
-fn WfcCell::entropy(self : WfcCell) -> Int {
+fn WfcCell::entropy(self : WfcCell) -> Int32 {
   let mut count = 0
   for p in self.possible {
     if p {
@@ -41,14 +41,14 @@ fn WfcCell::entropy(self : WfcCell) -> Int {
 }
 
 ///|
-fn make_cell(num_tiles : Int) -> WfcCell {
-  { possible: Array::make(num_tiles, true), collapsed: false, tile_id: -1 }
+fn make_cell(num_tiles : Int32) -> WfcCell {
+  { possible: Array::make(num_tiles, true), collapsed: false, tile_id: -1, }
 }
 
 // Adjacency rules: can tile_a be adjacent to tile_b?
 
 ///|
-fn can_be_adjacent(a : Int, b : Int) -> Bool {
+fn can_be_adjacent(a : Int32, b : Int32) -> Bool {
   // 0=Wall, 1=Floor, 2=Corridor
   match (a, b) {
     (0, 0) => true // wall-wall
@@ -65,7 +65,7 @@ fn can_be_adjacent(a : Int, b : Int) -> Bool {
 }
 
 ///|
-fn tile_id_to_tile(id : Int) -> @types.Tile {
+fn tile_id_to_tile(id : Int32) -> @types.Tile {
   match id {
     0 => @types.Wall
     1 => @types.Floor
@@ -77,12 +77,12 @@ fn tile_id_to_tile(id : Int) -> @types.Tile {
 ///|
 fn find_min_entropy(
   cells : Array[WfcCell],
-  width : Int,
-  height : Int,
-  rng : @types.RNG
-) -> (Int, Int)? {
+  width : Int32,
+  height : Int32,
+  rng : @types.RNG,
+) -> (Int32, Int32)? {
   let mut min_ent = 999
-  let candidates : Array[(Int, Int)] = []
+  let candidates : Array[(Int32, Int32)] = []
   for y in 0..<height {
     for x in 0..<width {
       let cell = cells[y * width + x]
@@ -110,7 +110,7 @@ fn find_min_entropy(
 
 ///|
 fn collapse(cell : WfcCell, rng : @types.RNG) -> Unit {
-  let options : Array[Int] = []
+  let options : Array[Int32] = []
   for i, p in cell.possible {
     if p {
       options.push(i)
@@ -130,13 +130,13 @@ fn collapse(cell : WfcCell, rng : @types.RNG) -> Unit {
 ///|
 fn propagate(
   cells : Array[WfcCell],
-  width : Int,
-  height : Int,
-  start_x : Int,
-  start_y : Int
+  width : Int32,
+  height : Int32,
+  start_x : Int32,
+  start_y : Int32,
 ) -> Bool {
-  let stack : Array[(Int, Int)] = [(start_x, start_y)]
-  let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+  let stack : Array[(Int32, Int32)] = [(start_x, start_y)]
+  let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
   while stack.length() > 0 {
     let pos = stack.pop().unwrap()
     let cx = pos.0
@@ -155,7 +155,7 @@ fn propagate(
       }
       let mut changed = false
       for tile_b in 0..<neighbor.possible.length() {
-        if not(neighbor.possible[tile_b]) {
+        if !neighbor.possible[tile_b] {
           continue
         }
         // Check if any tile in current cell can be adjacent to tile_b
@@ -166,7 +166,7 @@ fn propagate(
             break
           }
         }
-        if not(valid) {
+        if !valid {
           neighbor.possible[tile_b] = false
           changed = true
         }
@@ -183,11 +183,7 @@ fn propagate(
 }
 
 ///|
-fn run_wfc(
-  width : Int,
-  height : Int,
-  rng : @types.RNG
-) -> @types.Grid2D? {
+fn run_wfc(width : Int32, height : Int32, rng : @types.RNG) -> @types.Grid2D? {
   let num_tiles = 3
   let cells : Array[WfcCell] = Array::make(width * height, make_cell(num_tiles))
   // Initialize each cell independently
@@ -196,7 +192,7 @@ fn run_wfc(
   }
   // Force border to be walls
   for x in 0..<width {
-    cells[x] = { possible: [true, false, false], collapsed: true, tile_id: 0 }
+    cells[x] = { possible: [true, false, false], collapsed: true, tile_id: 0, }
     cells[(height - 1) * width + x] = {
       possible: [true, false, false],
       collapsed: true,
@@ -217,18 +213,18 @@ fn run_wfc(
   }
   // Propagate from borders
   for x in 0..<width {
-    if not(propagate(cells, width, height, x, 0)) {
+    if !propagate(cells, width, height, x, 0) {
       return None
     }
-    if not(propagate(cells, width, height, x, height - 1)) {
+    if !propagate(cells, width, height, x, height - 1) {
       return None
     }
   }
   for y in 0..<height {
-    if not(propagate(cells, width, height, 0, y)) {
+    if !propagate(cells, width, height, 0, y) {
       return None
     }
-    if not(propagate(cells, width, height, width - 1, y)) {
+    if !propagate(cells, width, height, width - 1, y) {
       return None
     }
   }
@@ -241,8 +237,8 @@ fn run_wfc(
       Some(pos) => {
         let idx = pos.1 * width + pos.0
         collapse(cells[idx], rng)
-        cells[idx] = { ..cells[idx], collapsed: true }
-        if not(propagate(cells, width, height, pos.0, pos.1)) {
+        cells[idx] = { ..cells[idx], collapsed: true, }
+        if !propagate(cells, width, height, pos.0, pos.1) {
           return None
         }
       }
@@ -275,7 +271,7 @@ pub fn generate(config : WfcConfig, rng : @types.RNG) -> WfcResult {
     // Save RNG state by just trying
     let result = run_wfc(config.width, config.height, rng)
     match result {
-      Some(grid) => return { grid, success: true, retries: retry }
+      Some(grid) => return { grid, success: true, retries: retry, }
       None => continue
     }
   }

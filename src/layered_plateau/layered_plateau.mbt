@@ -1,15 +1,15 @@
 ///|
 pub(all) struct LayeredPlateauConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_plateaus : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_plateaus : Int32
   erosion : Double
 }
 
 ///|
 pub fn LayeredPlateauConfig::default() -> LayeredPlateauConfig {
-  { width: 48, height: 48, max_height: 6, num_plateaus: 4, erosion: 0.3 }
+  { width: 48, height: 48, max_height: 6, num_plateaus: 4, erosion: 0.3, }
 }
 
 ///|
@@ -21,7 +21,7 @@ pub(all) struct LayeredPlateauResult {
 ///|
 pub fn generate(
   config : LayeredPlateauConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> LayeredPlateauResult {
   let w = config.width
   let h = config.height
@@ -30,8 +30,8 @@ pub fn generate(
   let cx = w / 2
   let cy = h / 2
   // Calculate max radius for the outermost plateau
-  let max_radius_x = (w / 2) - 2
-  let max_radius_y = (h / 2) - 2
+  let max_radius_x = w / 2 - 2
+  let max_radius_y = h / 2 - 2
   let max_radius = max_radius_x.min(max_radius_y)
   // Create concentric plateaus from outermost (lowest) to innermost (highest)
   // Outermost layer is height 0 (already set), each inner layer is higher
@@ -89,17 +89,15 @@ pub fn generate(
       }
     }
     if max_x >= min_x && max_y >= min_y {
-      rooms.push(
-        {
-          rect: {
-            x: min_x,
-            y: min_y,
-            w: max_x - min_x + 1,
-            h: max_y - min_y + 1,
-          },
-          id: room_id,
+      rooms.push({
+        rect: {
+          x: min_x,
+          y: min_y,
+          w: max_x - min_x + 1,
+          h: max_y - min_y + 1,
         },
-      )
+        id: room_id,
+      })
       room_id += 1
     }
   }
@@ -111,14 +109,14 @@ pub fn generate(
   carve_ramps(grid, config, rng)
   // Place Start at lowest plateau edge, Goal at highest plateau center
   place_start_goal(grid, w, h, config)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn mark_plateau_edges(grid : @types.HeightGrid, w : Int, h : Int) -> Unit {
-  let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+fn mark_plateau_edges(grid : @types.HeightGrid, w : Int32, h : Int32) -> Unit {
+  let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
   // Collect edge positions first to avoid modifying while iterating
-  let edges : Array[(Int, Int)] = []
+  let edges : Array[(Int32, Int32)] = []
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
       if grid.get(x, y) == @types.Floor {
@@ -152,11 +150,11 @@ fn mark_plateau_edges(grid : @types.HeightGrid, w : Int, h : Int) -> Unit {
 fn apply_erosion(
   grid : @types.HeightGrid,
   config : LayeredPlateauConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   let w = config.width
   let h = config.height
-  let dirs : Array[(Int, Int)] = [
+  let dirs : Array[(Int32, Int32)] = [
     (-1, 0),
     (1, 0),
     (0, -1),
@@ -197,14 +195,14 @@ fn apply_erosion(
 fn carve_ramps(
   grid : @types.HeightGrid,
   config : LayeredPlateauConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   let w = config.width
   let h = config.height
   let cx = w / 2
   let cy = h / 2
   // Create ramps in 4 cardinal directions from center
-  let directions : Array[(Int, Int)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+  let directions : Array[(Int32, Int32)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
   for dir in directions {
     if rng.rand_bool(0.7) {
       // 70% chance to create a ramp in each direction
@@ -232,16 +230,16 @@ fn carve_ramps(
 ///|
 fn place_start_goal(
   grid : @types.HeightGrid,
-  w : Int,
-  h : Int,
-  config : LayeredPlateauConfig
+  w : Int32,
+  h : Int32,
+  config : LayeredPlateauConfig,
 ) -> Unit {
   ignore(config)
   // Start: first walkable cell near top-left
   let mut start_placed = false
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
-      if not(start_placed) {
+      if !start_placed {
         let tile = grid.get(x, y)
         if tile == @types.Floor || tile == @types.Corridor {
           grid.set(x, y, @types.Start)
@@ -270,11 +268,11 @@ fn place_start_goal(
     grid.set(best_x, best_y, @types.Goal)
     goal_placed = true
   }
-  if not(goal_placed) {
+  if !goal_placed {
     // Fallback: find any floor cell
     for y = h - 2; y > 0; y = y - 1 {
       for x = w - 2; x > 0; x = x - 1 {
-        if not(goal_placed) {
+        if !goal_placed {
           let tile = grid.get(x, y)
           if tile == @types.Floor || tile == @types.Corridor {
             grid.set(x, y, @types.Goal)
@@ -287,6 +285,10 @@ fn place_start_goal(
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }

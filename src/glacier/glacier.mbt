@@ -1,15 +1,15 @@
 ///|
 pub(all) struct GlacierConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_crevasses : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_crevasses : Int32
   cave_chance : Double
 }
 
 ///|
 pub fn GlacierConfig::default() -> GlacierConfig {
-  { width: 48, height: 30, max_height: 8, num_crevasses: 5, cave_chance: 0.3 }
+  { width: 48, height: 30, max_height: 8, num_crevasses: 5, cave_chance: 0.3, }
 }
 
 ///|
@@ -50,11 +50,13 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
   }
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
-      let avg = (temp_heights[(y - 1) * w + x] +
-        temp_heights[(y + 1) * w + x] +
-        temp_heights[y * w + (x - 1)] +
-        temp_heights[y * w + (x + 1)] +
-        temp_heights[y * w + x]) /
+      let avg = (
+          temp_heights[(y - 1) * w + x] +
+          temp_heights[(y + 1) * w + x] +
+          temp_heights[y * w + (x - 1)] +
+          temp_heights[y * w + (x + 1)] +
+          temp_heights[y * w + x]
+        ) /
         5
       grid.set_height(x, y, avg.max(1).min(config.max_height))
     }
@@ -109,7 +111,8 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
     for x_scan in 2..<(w - 4) {
       // Only create caves in high-elevation areas
       let local_h = grid.get_height(x_scan, y_scan)
-      if local_h >= config.max_height / 2 && rng.rand_bool(config.cave_chance * 0.05) {
+      if local_h >= config.max_height / 2 &&
+        rng.rand_bool(config.cave_chance * 0.05) {
         let cave_w = rng.rand_range(3, 6)
         let cave_h = rng.rand_range(3, 5)
         if x_scan + cave_w < w - 1 && y_scan + cave_h < h - 1 {
@@ -122,7 +125,7 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
                 break
               }
             }
-            if not(all_high) {
+            if !all_high {
               break
             }
           }
@@ -131,8 +134,10 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
             let cave_floor_h = local_h / 2
             for cy in y_scan..<(y_scan + cave_h) {
               for cx in x_scan..<(x_scan + cave_w) {
-                let is_border = cx == x_scan || cx == x_scan + cave_w - 1 ||
-                  cy == y_scan || cy == y_scan + cave_h - 1
+                let is_border = cx == x_scan ||
+                  cx == x_scan + cave_w - 1 ||
+                  cy == y_scan ||
+                  cy == y_scan + cave_h - 1
                 if is_border {
                   grid.set(cx, cy, @types.Wall)
                   grid.set_height(cx, cy, cave_floor_h + 1)
@@ -149,17 +154,10 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
               grid.set(door_x, door_y, @types.Door)
               grid.set_height(door_x, door_y, cave_floor_h)
             }
-            rooms.push(
-              {
-                rect: {
-                  x: x_scan,
-                  y: y_scan,
-                  w: cave_w,
-                  h: cave_h,
-                },
-                id: room_id,
-              },
-            )
+            rooms.push({
+              rect: { x: x_scan, y: y_scan, w: cave_w, h: cave_h, },
+              id: room_id,
+            })
             room_id += 1
           }
         }
@@ -185,12 +183,12 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
   for y in 0..<h {
     for x in 0..<w {
       if grid.get(x, y) == @types.Water {
-        water_positions.push({ x, y })
+        water_positions.push({ x, y, })
       }
     }
   }
   for wp in water_positions {
-    let dirs : Array[(Int, Int)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    let dirs : Array[(Int32, Int32)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
     for d in dirs {
       let nx = wp.x + d.0
       let ny = wp.y + d.1
@@ -226,7 +224,7 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
   let mut start_placed = false
   for y in 0..<h {
     for x in 0..<w {
-      if not(start_placed) {
+      if !start_placed {
         let tile = grid.get(x, y)
         if tile == @types.Floor || tile == @types.Corridor {
           grid.set(x, y, @types.Start)
@@ -236,14 +234,14 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
     }
   }
   // If no floor found, place on a low wall cell
-  if not(start_placed) {
+  if !start_placed {
     grid.set(1, 1, @types.Start)
     grid.set_height(1, 1, grid.get_height(1, 1))
   }
   let mut goal_placed = false
   for y = h - 1; y >= 0; y = y - 1 {
     for x = w - 1; x >= 0; x = x - 1 {
-      if not(goal_placed) {
+      if !goal_placed {
         let tile = grid.get(x, y)
         if tile == @types.Floor || tile == @types.Water {
           grid.set(x, y, @types.Goal)
@@ -252,10 +250,10 @@ pub fn generate(config : GlacierConfig, rng : @types.RNG) -> GlacierResult {
       }
     }
   }
-  if not(goal_placed) {
+  if !goal_placed {
     grid.set(w - 2, h - 2, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|

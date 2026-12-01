@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexSpiralConfig {
-  cols : Int
-  rows : Int
-  spacing : Int
+  cols : Int32
+  rows : Int32
+  spacing : Int32
   room_chance : Double
 }
 
 ///|
 pub fn HexSpiralConfig::default() -> HexSpiralConfig {
-  { cols: 30, rows: 25, spacing: 2, room_chance: 0.2 }
+  { cols: 30, rows: 25, spacing: 2, room_chance: 0.2, }
 }
 
 ///|
@@ -83,18 +83,28 @@ pub fn generate(config : HexSpiralConfig, rng : @types.RNG) -> HexSpiralResult {
     }
     continue r - 1
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn move_hex(col : Int, row : Int, direction : Int) -> (Int, Int) {
+fn move_hex(col : Int32, row : Int32, direction : Int32) -> (Int32, Int32) {
   let parity = row & 1
   // Directions: 0=E, 1=SE, 2=SW, 3=W, 4=NW, 5=NE
-  let even_dirs : Array[(Int, Int)] = [
-    (1, 0), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1),
+  let even_dirs : Array[(Int32, Int32)] = [
+    (1, 0),
+    (0, 1),
+    (-1, 1),
+    (-1, 0),
+    (-1, -1),
+    (0, -1),
   ]
-  let odd_dirs : Array[(Int, Int)] = [
-    (1, 0), (1, 1), (0, 1), (-1, 0), (0, -1), (1, -1),
+  let odd_dirs : Array[(Int32, Int32)] = [
+    (1, 0),
+    (1, 1),
+    (0, 1),
+    (-1, 0),
+    (0, -1),
+    (1, -1),
   ]
   let dirs = if parity == 0 { even_dirs } else { odd_dirs }
   let d = dirs[direction % 6]
@@ -104,10 +114,10 @@ fn move_hex(col : Int, row : Int, direction : Int) -> (Int, Int) {
 ///|
 fn create_room(
   grid : @types.HexGrid,
-  col : Int,
-  row : Int,
+  col : Int32,
+  row : Int32,
   rooms : Array[@types.Room],
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   // Create a small room by opening this cell and some neighbors
   grid.set(col, row, @types.Floor)
@@ -123,6 +133,6 @@ fn create_room(
       opened += 1
     }
   }
-  let rect : @types.Rect = { x: col, y: row, w: 1, h: 1 }
-  rooms.push({ rect, id: rooms.length() })
+  let rect : @types.Rect = { x: col, y: row, w: 1, h: 1, }
+  rooms.push({ rect, id: rooms.length(), })
 }

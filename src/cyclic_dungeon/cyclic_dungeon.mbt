@@ -1,12 +1,12 @@
 ///|
 pub(all) struct CyclicDungeonConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
-  num_keys : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
+  num_keys : Int32
   cycle_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -29,7 +29,8 @@ pub(all) struct CyclicDungeonResult {
   edges : Array[@types.Edge]
 }
 
-///| Internal node for the cyclic dungeon graph
+///|
+/// Internal node for the cyclic dungeon graph
 priv enum CyclicNodeKind {
   CStart
   CGoal
@@ -41,16 +42,17 @@ priv enum CyclicNodeKind {
 ///|
 priv struct CyclicNode {
   kind : CyclicNodeKind
-  neighbors : Array[Int]
+  neighbors : Array[Int32]
 }
 
-///| Phase 1: Build the cyclic graph with keys and locks.
+///|
+/// Phase 1: Build the cyclic graph with keys and locks.
 /// Creates a linear chain, adds back-edges for cycles, then inserts key-lock pairs.
 fn build_cyclic_graph(
-  num_rooms : Int,
-  num_keys : Int,
+  num_rooms : Int32,
+  num_keys : Int32,
   cycle_chance : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> (Array[CyclicNode], Array[@types.Edge]) {
   let nodes : Array[CyclicNode] = []
   let edges : Array[@types.Edge] = []
@@ -63,13 +65,13 @@ fn build_cyclic_graph(
     } else {
       CRoom
     }
-    nodes.push({ kind, neighbors: [] })
+    nodes.push({ kind, neighbors: [], })
   }
   // Connect linearly
   for i in 0..<(num_rooms - 1) {
     nodes[i].neighbors.push(i + 1)
     nodes[i + 1].neighbors.push(i)
-    edges.push({ from: i, to: i + 1 })
+    edges.push({ from: i, to: i + 1, })
   }
   // Add cycle back-edges: from a later node back to an earlier node
   for i in 3..<num_rooms {
@@ -84,10 +86,10 @@ fn build_cyclic_graph(
           break
         }
       }
-      if not(already) {
+      if !already {
         nodes[i].neighbors.push(target)
         nodes[target].neighbors.push(i)
-        edges.push({ from: i, to: target })
+        edges.push({ from: i, to: target, })
       }
     }
   }
@@ -96,7 +98,7 @@ fn build_cyclic_graph(
   // Key is placed on a node before lock_pos that is reachable without passing through the lock.
   let mut keys_placed = 0
   // Candidate lock positions: nodes 2..num_rooms-2 on the main chain
-  let lock_candidates : Array[Int] = []
+  let lock_candidates : Array[Int32] = []
   for i in 2..<(num_rooms - 1) {
     lock_candidates.push(i)
   }
@@ -106,7 +108,7 @@ fn build_cyclic_graph(
       break
     }
     // Place lock at this chain position
-    nodes[candidate] = { ..nodes[candidate], kind: CLock }
+    nodes[candidate] = { ..nodes[candidate], kind: CLock, }
     // Place key at a node before the lock position (reachable without crossing the lock)
     let key_pos = rng.rand_range(0, candidate)
     // If key_pos is already occupied by something special, find the nearest free node
@@ -123,22 +125,20 @@ fn build_cyclic_graph(
     }
     // Add key as a side room branching off the chosen node
     let key_node_id = nodes.length()
-    nodes.push({
-      kind: CKey,
-      neighbors: [actual_key_pos],
-    })
+    nodes.push({ kind: CKey, neighbors: [actual_key_pos], })
     nodes[actual_key_pos].neighbors.push(key_node_id)
-    edges.push({ from: actual_key_pos, to: key_node_id })
+    edges.push({ from: actual_key_pos, to: key_node_id, })
     keys_placed += 1
   }
   (nodes, edges)
 }
 
-///| Phase 2: Place rooms on the grid, spreading them across the available space.
+///|
+/// Phase 2: Place rooms on the grid, spreading them across the available space.
 fn place_cyclic_rooms(
   nodes : Array[CyclicNode],
   config : CyclicDungeonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
   let margin = 2
@@ -150,7 +150,7 @@ fn place_cyclic_rooms(
     for _ in 0..<80 {
       let x = rng.rand_range(margin, config.width - rw - margin)
       let y = rng.rand_range(margin, config.height - rh - margin)
-      let rect : @types.Rect = { x, y, w: rw, h: rh }
+      let rect : @types.Rect = { x, y, w: rw, h: rh, }
       let mut overlaps = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -164,28 +164,29 @@ fn place_cyclic_rooms(
           break
         }
       }
-      if not(overlaps) {
-        rooms.push({ rect, id: rooms.length() })
+      if !overlaps {
+        rooms.push({ rect, id: rooms.length(), })
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       // Fallback: place at a random position
       let x = rng.rand_range(margin, config.width - rw - margin)
       let y = rng.rand_range(margin, config.height - rh - margin)
-      rooms.push({ rect: { x, y, w: rw, h: rh }, id: rooms.length() })
+      rooms.push({ rect: { x, y, w: rw, h: rh, }, id: rooms.length(), })
     }
   }
   rooms
 }
 
-///| Phase 3: Render rooms, corridors, keys, locks, start, and goal onto the grid.
+///|
+/// Phase 3: Render rooms, corridors, keys, locks, start, and goal onto the grid.
 fn render_cyclic_grid(
   nodes : Array[CyclicNode],
   rooms : Array[@types.Room],
   edges : Array[@types.Edge],
-  config : CyclicDungeonConfig
+  config : CyclicDungeonConfig,
 ) -> @types.Grid2D {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   // Carve rooms
@@ -229,13 +230,14 @@ fn render_cyclic_grid(
   grid
 }
 
-///| Carve an L-shaped corridor and place a LockedDoor at the midpoint.
+///|
+/// Carve an L-shaped corridor and place a LockedDoor at the midpoint.
 fn carve_corridor_with_locked_door(
   grid : @types.Grid2D,
   from : @types.Point,
-  to : @types.Point
+  to : @types.Point,
 ) -> Unit {
-  let mid : @types.Point = { x: to.x, y: from.y }
+  let mid : @types.Point = { x: to.x, y: from.y, }
   grid.carve_line(from, mid, @types.Corridor)
   grid.carve_line(mid, to, @types.Corridor)
   // Place locked door at the bend point
@@ -245,7 +247,7 @@ fn carve_corridor_with_locked_door(
 ///|
 pub fn generate(
   config : CyclicDungeonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> CyclicDungeonResult {
   let (nodes, edges) = build_cyclic_graph(
     config.num_rooms,
@@ -255,5 +257,5 @@ pub fn generate(
   )
   let rooms = place_cyclic_rooms(nodes, config, rng)
   let grid = render_cyclic_grid(nodes, rooms, edges, config)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }

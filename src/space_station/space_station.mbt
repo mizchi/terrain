@@ -1,15 +1,15 @@
 ///|
 pub(all) struct SpaceStationConfig {
-  width : Int
-  height : Int
-  depth : Int
-  ring_width : Int
-  num_spokes : Int
+  width : Int32
+  height : Int32
+  depth : Int32
+  ring_width : Int32
+  num_spokes : Int32
 }
 
 ///|
 pub fn SpaceStationConfig::default() -> SpaceStationConfig {
-  { width: 40, height: 40, depth: 3, ring_width: 3, num_spokes: 6 }
+  { width: 40, height: 40, depth: 3, ring_width: 3, num_spokes: 6, }
 }
 
 ///|
@@ -19,7 +19,7 @@ pub(all) struct SpaceStationResult {
 }
 
 ///|
-fn isqrt(n : Int) -> Int {
+fn isqrt(n : Int32) -> Int32 {
   if n <= 0 {
     return 0
   }
@@ -35,7 +35,7 @@ fn isqrt(n : Int) -> Int {
 ///|
 pub fn generate(
   config : SpaceStationConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> SpaceStationResult {
   let width = config.width
   let height = config.height
@@ -81,15 +81,42 @@ pub fn generate(
       // Map spoke index to direction
       let fraction = angle_num * 8 / angle_den
       match fraction {
-        0 => { sdx = 1; sdy = 0 }
-        1 => { sdx = 1; sdy = 1 }
-        2 => { sdx = 0; sdy = 1 }
-        3 => { sdx = -1; sdy = 1 }
-        4 => { sdx = -1; sdy = 0 }
-        5 => { sdx = -1; sdy = -1 }
-        6 => { sdx = 0; sdy = -1 }
-        7 => { sdx = 1; sdy = -1 }
-        _ => { sdx = 1; sdy = 0 }
+        0 => {
+          sdx = 1
+          sdy = 0
+        }
+        1 => {
+          sdx = 1
+          sdy = 1
+        }
+        2 => {
+          sdx = 0
+          sdy = 1
+        }
+        3 => {
+          sdx = -1
+          sdy = 1
+        }
+        4 => {
+          sdx = -1
+          sdy = 0
+        }
+        5 => {
+          sdx = -1
+          sdy = -1
+        }
+        6 => {
+          sdx = 0
+          sdy = -1
+        }
+        7 => {
+          sdx = 1
+          sdy = -1
+        }
+        _ => {
+          sdx = 1
+          sdy = 0
+        }
       }
       // Draw corridor along spoke direction
       let mut sx = cx
@@ -116,15 +143,42 @@ pub fn generate(
       let mut sdx = 0
       let mut sdy = 0
       match fraction {
-        0 => { sdx = 1; sdy = 0 }
-        1 => { sdx = 1; sdy = 1 }
-        2 => { sdx = 0; sdy = 1 }
-        3 => { sdx = -1; sdy = 1 }
-        4 => { sdx = -1; sdy = 0 }
-        5 => { sdx = -1; sdy = -1 }
-        6 => { sdx = 0; sdy = -1 }
-        7 => { sdx = 1; sdy = -1 }
-        _ => { sdx = 1; sdy = 0 }
+        0 => {
+          sdx = 1
+          sdy = 0
+        }
+        1 => {
+          sdx = 1
+          sdy = 1
+        }
+        2 => {
+          sdx = 0
+          sdy = 1
+        }
+        3 => {
+          sdx = -1
+          sdy = 1
+        }
+        4 => {
+          sdx = -1
+          sdy = 0
+        }
+        5 => {
+          sdx = -1
+          sdy = -1
+        }
+        6 => {
+          sdx = 0
+          sdy = -1
+        }
+        7 => {
+          sdx = 1
+          sdy = -1
+        }
+        _ => {
+          sdx = 1
+          sdy = 0
+        }
       }
       // Room position at ring
       let mid_r = (inner_radius + outer_radius) / 2
@@ -146,12 +200,10 @@ pub fn generate(
         }
         // Place door at room entrance
         grid.set(rx, ry, z, @types.Door)
-        rooms.push(
-          {
-            rect: { x: room_x, y: room_y, w: room_w, h: room_h },
-            id: room_id,
-          },
-        )
+        rooms.push({
+          rect: { x: room_x, y: room_y, w: room_w, h: room_h, },
+          id: room_id,
+        })
         room_id += 1
       }
     }
@@ -159,12 +211,15 @@ pub fn generate(
     grid.set(cx, cy, z, @types.Start)
   }
   // Hub room
-  rooms.push(
-    {
-      rect: { x: cx - hub_radius, y: cy - hub_radius, w: hub_radius * 2 + 1, h: hub_radius * 2 + 1 },
-      id: room_id,
+  rooms.push({
+    rect: {
+      x: cx - hub_radius,
+      y: cy - hub_radius,
+      w: hub_radius * 2 + 1,
+      h: hub_radius * 2 + 1,
     },
-  )
+    id: room_id,
+  })
   ignore(room_id)
-  { grid, rooms }
+  { grid, rooms, }
 }

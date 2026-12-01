@@ -1,9 +1,9 @@
 ///|
 pub(all) struct RogueConfig {
-  width : Int
-  height : Int
-  grid_cols : Int
-  grid_rows : Int
+  width : Int32
+  height : Int32
+  grid_cols : Int32
+  grid_rows : Int32
   room_min_ratio : Double
   room_max_ratio : Double
   skip_chance : Double
@@ -66,7 +66,7 @@ pub fn generate(config : RogueConfig, rng : @types.RNG) -> RogueResult {
         h: rh,
       }
       grid.fill_rect(rect, @types.Floor)
-      rooms.push({ rect, id: room_id })
+      rooms.push({ rect, id: room_id, })
       room_at[row * config.grid_cols + col] = room_id
       room_id += 1
     }
@@ -81,7 +81,7 @@ pub fn generate(config : RogueConfig, rng : @types.RNG) -> RogueResult {
         let c1 = rooms[r1].rect.center()
         let c2 = rooms[r2].rect.center()
         grid.carve_l_corridor(c1, c2, @types.Corridor)
-        edges.push({ from: r1, to: r2 })
+        edges.push({ from: r1, to: r2, })
       }
     }
   }
@@ -94,7 +94,7 @@ pub fn generate(config : RogueConfig, rng : @types.RNG) -> RogueResult {
         let c1 = rooms[r1].rect.center()
         let c2 = rooms[r2].rect.center()
         grid.carve_l_corridor(c1, c2, @types.Corridor)
-        edges.push({ from: r1, to: r2 })
+        edges.push({ from: r1, to: r2, })
       }
     }
   }
@@ -110,7 +110,7 @@ pub fn generate(config : RogueConfig, rng : @types.RNG) -> RogueResult {
         let c1 = rooms[i].rect.center()
         let c2 = rooms[0].rect.center()
         grid.carve_l_corridor(c1, c2, @types.Corridor)
-        edges.push({ from: i, to: 0 })
+        edges.push({ from: i, to: 0, })
         union(parent, i, 0)
       }
     }
@@ -142,11 +142,11 @@ pub fn generate(config : RogueConfig, rng : @types.RNG) -> RogueResult {
   grid.set(sc.x, sc.y, @types.Start)
   let gc = rooms[rooms.length() - 1].rect.center()
   grid.set(gc.x, gc.y, @types.Goal)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }
 
 ///|
-fn find_root(parent : Array[Int], x : Int) -> Int {
+fn find_root(parent : Array[Int32], x : Int32) -> Int32 {
   let mut current = x
   while parent[current] != current {
     parent[current] = parent[parent[current]]
@@ -156,7 +156,7 @@ fn find_root(parent : Array[Int], x : Int) -> Int {
 }
 
 ///|
-fn union(parent : Array[Int], a : Int, b : Int) -> Unit {
+fn union(parent : Array[Int32], a : Int32, b : Int32) -> Unit {
   let ra = find_root(parent, a)
   let rb = find_root(parent, b)
   if ra != rb {

@@ -1,14 +1,14 @@
 ///|
 pub(all) struct SwampConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   water_ratio : Double
-  path_count : Int
+  path_count : Int32
 }
 
 ///|
 pub fn SwampConfig::default() -> SwampConfig {
-  { width: 50, height: 30, water_ratio: 0.4, path_count: 3 }
+  { width: 50, height: 30, water_ratio: 0.4, path_count: 3, }
 }
 
 ///|
@@ -65,7 +65,7 @@ pub fn generate(config : SwampConfig, rng : @types.RNG) -> SwampResult {
     let rh = rng.rand_range(3, 5)
     let rx = rng.rand_range(2, w - rw - 2)
     let ry = rng.rand_range(2, h - rh - 2)
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     // Clear the island area
     for cy in ry..<(ry + rh) {
       for cx in rx..<(rx + rw) {
@@ -119,7 +119,7 @@ pub fn generate(config : SwampConfig, rng : @types.RNG) -> SwampResult {
         }
       }
     }
-    rooms.push({ rect, id: room_id })
+    rooms.push({ rect, id: room_id, })
     room_id += 1
   }
   // Step 4: Create stepping stone paths across water
@@ -168,19 +168,19 @@ pub fn generate(config : SwampConfig, rng : @types.RNG) -> SwampResult {
   if goal_pos.x != start_pos.x || goal_pos.y != start_pos.y {
     grid.set(goal_pos.x, goal_pos.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn count_tile(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  tile : @types.Tile
-) -> Int {
+  x : Int32,
+  y : Int32,
+  tile : @types.Tile,
+) -> Int32 {
   let mut count = 0
-  for dy in -1..=1 {
-    for dx in -1..=1 {
+  for dy in -1..<=1 {
+    for dx in -1..<=1 {
       if dx == 0 && dy == 0 {
         continue
       }
@@ -195,14 +195,10 @@ fn count_tile(
 }
 
 ///|
-fn find_walkable(
-  grid : @types.Grid2D,
-  cx : Int,
-  cy : Int
-) -> @types.Point {
+fn find_walkable(grid : @types.Grid2D, cx : Int32, cy : Int32) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let adx = if dx < 0 { -dx } else { dx }
         let ady = if dy < 0 { -dy } else { dy }
         if adx + ady != radius {
@@ -213,11 +209,11 @@ fn find_walkable(
         if grid.in_bounds(x, y) {
           let t = grid.get(x, y)
           if t == @types.Floor || t == @types.Corridor {
-            return { x, y }
+            return { x, y, }
           }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

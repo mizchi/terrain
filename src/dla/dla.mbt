@@ -1,10 +1,10 @@
 ///|
 pub(all) struct DlaConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   target_fill : Double
-  max_walk_steps : Int
-  num_seeds : Int
+  max_walk_steps : Int32
+  num_seeds : Int32
 }
 
 ///|
@@ -21,7 +21,7 @@ pub fn DlaConfig::default() -> DlaConfig {
 ///|
 pub(all) struct DlaResult {
   grid : @types.Grid2D
-  particles : Int
+  particles : Int32
 }
 
 ///|
@@ -78,7 +78,7 @@ pub fn generate(config : DlaConfig, rng : @types.RNG) -> DlaResult {
   grid.set(cx, cy, @types.Start)
   let filled = @types.flood_fill(grid, cx, cy)
   let mut max_dist = 0
-  let mut goal : @types.Point = { x: cx, y: cy }
+  let mut goal : @types.Point = { x: cx, y: cy, }
   for p in filled {
     let dist = abs(p.x - cx) + abs(p.y - cy)
     if dist > max_dist {
@@ -87,20 +87,24 @@ pub fn generate(config : DlaConfig, rng : @types.RNG) -> DlaResult {
     }
   }
   grid.set(goal.x, goal.y, @types.Goal)
-  { grid, particles: carved }
+  { grid, particles: carved, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn has_floor_neighbor(grid : @types.Grid2D, x : Int, y : Int) -> Bool {
+fn has_floor_neighbor(grid : @types.Grid2D, x : Int32, y : Int32) -> Bool {
   if grid.get(x, y) != @types.Wall {
     return false
   }
-  let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+  let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
   for d in dirs {
     let nx = x + d.0
     let ny = y + d.1
@@ -118,7 +122,7 @@ fn has_floor_neighbor(grid : @types.Grid2D, x : Int, y : Int) -> Bool {
 fn ensure_connectivity(
   grid : @types.Grid2D,
   config : DlaConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   // Find all floor components and connect them
   let visited = Array::make(config.width * config.height, false)
@@ -126,7 +130,7 @@ fn ensure_connectivity(
   for y in 1..<(config.height - 1) {
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * config.width + p.x] = true

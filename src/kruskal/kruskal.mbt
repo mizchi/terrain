@@ -1,10 +1,10 @@
 ///|
 pub(all) struct KruskalConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -42,7 +42,7 @@ pub fn generate(config : KruskalConfig, rng : @types.RNG) -> KruskalResult {
   let parent = Array::makei(n, fn(i) { i })
   let rank = Array::make(n, 0)
   // Collect all edges (walls between adjacent cells)
-  let wall_edges : Array[(Int, Int, Int, Int)] = []
+  let wall_edges : Array[(Int32, Int32, Int32, Int32)] = []
   for row in 0..<maze_h {
     for col in 0..<maze_w {
       let cell = row * maze_w + col
@@ -78,11 +78,11 @@ pub fn generate(config : KruskalConfig, rng : @types.RNG) -> KruskalResult {
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn find(parent : Array[Int], x : Int) -> Int {
+fn find(parent : Array[Int32], x : Int32) -> Int32 {
   let mut i = x
   while parent[i] != i {
     parent[i] = parent[parent[i]]
@@ -92,7 +92,12 @@ fn find(parent : Array[Int], x : Int) -> Int {
 }
 
 ///|
-fn union(parent : Array[Int], rank : Array[Int], a : Int, b : Int) -> Unit {
+fn union(
+  parent : Array[Int32],
+  rank : Array[Int32],
+  a : Int32,
+  b : Int32,
+) -> Unit {
   if rank[a] < rank[b] {
     parent[a] = b
   } else if rank[a] > rank[b] {
@@ -106,17 +111,17 @@ fn union(parent : Array[Int], rank : Array[Int], a : Int, b : Int) -> Unit {
 ///|
 fn place_rooms(
   grid : @types.Grid2D,
-  w : Int,
-  h : Int,
+  w : Int32,
+  h : Int32,
   config : KruskalConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let maze_w = (w - 1) / 2
   let maze_h = (h - 1) / 2
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -124,7 +129,7 @@ fn place_rooms(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -138,9 +143,9 @@ fn place_rooms(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }

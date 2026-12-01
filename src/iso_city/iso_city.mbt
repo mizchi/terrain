@@ -1,15 +1,21 @@
 ///|
 pub(all) struct IsoCityConfig {
-  width : Int
-  height : Int
-  max_height : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
   building_density : Double
-  street_width : Int
+  street_width : Int32
 }
 
 ///|
 pub fn IsoCityConfig::default() -> IsoCityConfig {
-  { width: 48, height: 48, max_height: 8, building_density: 0.7, street_width: 2 }
+  {
+    width: 48,
+    height: 48,
+    max_height: 8,
+    building_density: 0.7,
+    street_width: 2,
+  }
 }
 
 ///|
@@ -159,12 +165,10 @@ pub fn generate(config : IsoCityConfig, rng : @types.RNG) -> IsoCityResult {
               grid.set(door_x, door_y, @types.Door)
               grid.set_height(door_x, door_y, 0)
             }
-            rooms.push(
-              {
-                rect: { x: bld_x, y: bld_y, w: bld_w, h: bld_h },
-                id: room_id,
-              },
-            )
+            rooms.push({
+              rect: { x: bld_x, y: bld_y, w: bld_w, h: bld_h, },
+              id: room_id,
+            })
             room_id += 1
           }
         } else {
@@ -187,20 +191,20 @@ pub fn generate(config : IsoCityConfig, rng : @types.RNG) -> IsoCityResult {
   }
   // Place Start and Goal on streets
   place_start_goal_on_corridors(grid, w, h)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn place_start_goal_on_corridors(
   grid : @types.HeightGrid,
-  w : Int,
-  h : Int
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   let mut start_placed = false
   // Start: top-left corner area
   for y in 0..<h {
     for x in 0..<w {
-      if not(start_placed) && grid.get(x, y) == @types.Corridor {
+      if !start_placed && grid.get(x, y) == @types.Corridor {
         grid.set(x, y, @types.Start)
         start_placed = true
       }
@@ -210,7 +214,7 @@ fn place_start_goal_on_corridors(
   let mut goal_placed = false
   for y = h - 1; y >= 0; y = y - 1 {
     for x = w - 1; x >= 0; x = x - 1 {
-      if not(goal_placed) && grid.get(x, y) == @types.Corridor {
+      if !goal_placed && grid.get(x, y) == @types.Corridor {
         grid.set(x, y, @types.Goal)
         goal_placed = true
       }

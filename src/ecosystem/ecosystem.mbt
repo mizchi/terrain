@@ -1,14 +1,14 @@
 ///|
 pub(all) struct EcosystemConfig {
-  width : Int
-  height : Int
-  num_zones : Int
-  zone_size : Int
+  width : Int32
+  height : Int32
+  num_zones : Int32
+  zone_size : Int32
 }
 
 ///|
 pub fn EcosystemConfig::default() -> EcosystemConfig {
-  { width: 50, height: 30, num_zones: 3, zone_size: 8 }
+  { width: 50, height: 30, num_zones: 3, zone_size: 8, }
 }
 
 ///|
@@ -18,23 +18,20 @@ pub(all) struct EcosystemResult {
 }
 
 ///|
-pub fn generate(
-  config : EcosystemConfig,
-  rng : @types.RNG
-) -> EcosystemResult {
+pub fn generate(config : EcosystemConfig, rng : @types.RNG) -> EcosystemResult {
   let w = config.width
   let h = config.height
   let grid = @types.Grid2D::make(w, h, @types.Wall)
   let rooms : Array[@types.Room] = []
   let zone_centers : Array[@types.Point] = []
   // Biome types: 0=cavern(Floor), 1=river(Water), 2=lava(Key)
-  let zone_types : Array[Int] = []
+  let zone_types : Array[Int32] = []
   // Place zones with guaranteed biome variety
   let margin = config.zone_size + 2
   for i in 0..<config.num_zones {
     let cx = rng.rand_range(margin, w - margin)
     let cy = rng.rand_range(margin, h - margin)
-    zone_centers.push({ x: cx, y: cy })
+    zone_centers.push({ x: cx, y: cy, })
     // Cycle through biome types to ensure variety
     zone_types.push(i % 3)
   }
@@ -71,12 +68,7 @@ pub fn generate(
     let half = size / 2
     let rx = if center.x - half > 0 { center.x - half } else { 0 }
     let ry = if center.y - half > 0 { center.y - half } else { 0 }
-    rooms.push(
-      {
-        rect: { x: rx, y: ry, w: size, h: size },
-        id: i,
-      },
-    )
+    rooms.push({ rect: { x: rx, y: ry, w: size, h: size, }, id: i, })
   }
   // Connect zones with corridors
   for i in 0..<(config.num_zones - 1) {
@@ -127,7 +119,7 @@ pub fn generate(
   if goal_pos.x != start_pos.x || goal_pos.y != start_pos.y {
     grid.set(goal_pos.x, goal_pos.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -135,8 +127,8 @@ fn carve_corridor(
   grid : @types.Grid2D,
   from : @types.Point,
   to : @types.Point,
-  _w : Int,
-  _h : Int
+  _w : Int32,
+  _h : Int32,
 ) -> Unit {
   let mut x = from.x
   let mut y = from.y
@@ -166,13 +158,13 @@ fn carve_corridor(
 ///|
 fn find_nearest(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int,
-  tile : @types.Tile
+  cx : Int32,
+  cy : Int32,
+  tile : @types.Tile,
 ) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let adx = if dx < 0 { -dx } else { dx }
         let ady = if dy < 0 { -dy } else { dy }
         if adx + ady != radius {
@@ -181,10 +173,10 @@ fn find_nearest(
         let x = cx + dx
         let y = cy + dy
         if grid.in_bounds(x, y) && grid.get(x, y) == tile {
-          return { x, y }
+          return { x, y, }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

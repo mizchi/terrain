@@ -1,15 +1,15 @@
 ///|
 pub(all) struct TerracedMinesConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_terraces : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_terraces : Int32
   ore_chance : Double
 }
 
 ///|
 pub fn TerracedMinesConfig::default() -> TerracedMinesConfig {
-  { width: 48, height: 48, max_height: 8, num_terraces: 5, ore_chance: 0.1 }
+  { width: 48, height: 48, max_height: 8, num_terraces: 5, ore_chance: 0.1, }
 }
 
 ///|
@@ -21,7 +21,7 @@ pub(all) struct TerracedMinesResult {
 ///|
 pub fn generate(
   config : TerracedMinesConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> TerracedMinesResult {
   let w = config.width
   let h = config.height
@@ -81,17 +81,15 @@ pub fn generate(
       }
     }
     if max_x >= min_x && max_y >= min_y {
-      rooms.push(
-        {
-          rect: {
-            x: min_x,
-            y: min_y,
-            w: max_x - min_x + 1,
-            h: max_y - min_y + 1,
-          },
-          id: room_id,
+      rooms.push({
+        rect: {
+          x: min_x,
+          y: min_y,
+          w: max_x - min_x + 1,
+          h: max_y - min_y + 1,
         },
-      )
+        id: room_id,
+      })
       room_id += 1
     }
     // Add ore deposits (marked as Key tiles)
@@ -130,7 +128,7 @@ pub fn generate(
       let shaft_start_y = upper_band_y + band_h - 1
       let shaft_end_y = lower_band_y + 1
       let mut cur_h = upper_h
-      for y in shaft_start_y..=shaft_end_y {
+      for y in shaft_start_y..<=shaft_end_y {
         if grid.in_bounds(shaft_x, y) {
           // Gradually decrease height
           let t = if shaft_end_y > shaft_start_y {
@@ -167,13 +165,13 @@ pub fn generate(
   add_terrace_walls(grid, w, h)
   // Place Start at top terrace, Goal at bottom terrace
   place_mine_start_goal(grid, w, h, config)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn add_terrace_walls(grid : @types.HeightGrid, w : Int, h : Int) -> Unit {
-  let edges : Array[(Int, Int, Int)] = [] // (x, y, wall_h)
-  let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+fn add_terrace_walls(grid : @types.HeightGrid, w : Int32, h : Int32) -> Unit {
+  let edges : Array[(Int32, Int32, Int32)] = [] // (x, y, wall_h)
+  let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
       let tile = grid.get(x, y)
@@ -184,7 +182,8 @@ fn add_terrace_walls(grid : @types.HeightGrid, w : Int, h : Int) -> Unit {
       for d in dirs {
         let nx = x + d.0
         let ny = y + d.1
-        if grid.in_bounds(nx, ny) && grid.get(nx, ny) == @types.Wall &&
+        if grid.in_bounds(nx, ny) &&
+          grid.get(nx, ny) == @types.Wall &&
           grid.get_height(nx, ny) == 0 {
           // Wall cell adjacent to a floor cell: raise to match
           edges.push((nx, ny, cur_h))
@@ -200,15 +199,15 @@ fn add_terrace_walls(grid : @types.HeightGrid, w : Int, h : Int) -> Unit {
 ///|
 fn place_mine_start_goal(
   grid : @types.HeightGrid,
-  w : Int,
-  h : Int,
-  _config : TerracedMinesConfig
+  w : Int32,
+  h : Int32,
+  _config : TerracedMinesConfig,
 ) -> Unit {
   // Start: top area (entrance)
   let mut start_placed = false
   for y in 1..<(h / 3) {
     for x in 1..<(w - 1) {
-      if not(start_placed) {
+      if !start_placed {
         let tile = grid.get(x, y)
         if tile == @types.Floor || tile == @types.Corridor {
           grid.set(x, y, @types.Start)
@@ -221,7 +220,7 @@ fn place_mine_start_goal(
   let mut goal_placed = false
   for y = h - 2; y > h * 2 / 3; y = y - 1 {
     for x = w - 2; x > 0; x = x - 1 {
-      if not(goal_placed) {
+      if !goal_placed {
         let tile = grid.get(x, y)
         if tile == @types.Floor || tile == @types.Corridor {
           grid.set(x, y, @types.Goal)
@@ -231,10 +230,10 @@ fn place_mine_start_goal(
     }
   }
   // Fallback goal
-  if not(goal_placed) {
+  if !goal_placed {
     for y = h - 2; y > 0; y = y - 1 {
       for x = w - 2; x > 0; x = x - 1 {
-        if not(goal_placed) {
+        if !goal_placed {
           let tile = grid.get(x, y)
           if tile == @types.Floor || tile == @types.Corridor {
             grid.set(x, y, @types.Goal)

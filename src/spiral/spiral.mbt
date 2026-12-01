@@ -1,13 +1,13 @@
 ///|
 pub(all) struct SpiralConfig {
-  width : Int
-  height : Int
-  spacing : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  spacing : Int32
+  corridor_width : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
-  num_turns : Int
+  room_min_size : Int32
+  room_max_size : Int32
+  num_turns : Int32
 }
 
 ///|
@@ -31,6 +31,7 @@ pub(all) struct SpiralResult {
 }
 
 // Simple sin/cos approximation via Taylor series (sufficient for dungeon gen)
+
 ///|
 fn approx_sin(x : Double) -> Double {
   // Normalize to [-pi, pi]
@@ -88,12 +89,12 @@ pub fn generate(config : SpiralConfig, rng : @types.RNG) -> SpiralResult {
     }
     prev_gx = gx
     prev_gy = gy
-    if not(grid.in_bounds(gx, gy)) {
+    if !grid.in_bounds(gx, gy) {
       continue
     }
     // Carve corridor tile with width
     carve_wide(grid, gx, gy, config.corridor_width)
-    spiral_points.push({ x: gx, y: gy })
+    spiral_points.push({ x: gx, y: gy, })
     // Connect to previous point
     if spiral_points.length() > 1 {
       let prev = spiral_points[spiral_points.length() - 2]
@@ -114,9 +115,11 @@ pub fn generate(config : SpiralConfig, rng : @types.RNG) -> SpiralResult {
       let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
       let rx = p.x - rw / 2
       let ry = p.y - rh / 2
-      if rx > 0 && ry > 0 && rx + rw < config.width - 1 && ry + rh < config.height -
-      1 {
-        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      if rx > 0 &&
+        ry > 0 &&
+        rx + rw < config.width - 1 &&
+        ry + rh < config.height - 1 {
+        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
         let mut overlaps = false
         for r in rooms {
           let padded : @types.Rect = {
@@ -130,9 +133,9 @@ pub fn generate(config : SpiralConfig, rng : @types.RNG) -> SpiralResult {
             break
           }
         }
-        if not(overlaps) {
+        if !overlaps {
           grid.fill_rect(rect, @types.Floor)
-          rooms.push({ rect, id: room_id })
+          rooms.push({ rect, id: room_id, })
           room_id += 1
         }
       }
@@ -146,19 +149,19 @@ pub fn generate(config : SpiralConfig, rng : @types.RNG) -> SpiralResult {
     let goal = spiral_points[spiral_points.length() - 1]
     grid.set(goal.x, goal.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn carve_wide(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  width : Int
+  x : Int32,
+  y : Int32,
+  width : Int32,
 ) -> Unit {
   let half = width / 2
-  for dy in -half..=half {
-    for dx in -half..=half {
+  for dy in -half..<=half {
+    for dx in -half..<=half {
       let nx = x + dx
       let ny = y + dy
       if grid.in_bounds(nx, ny) && grid.get(nx, ny) == @types.Wall {
@@ -171,11 +174,11 @@ fn carve_wide(
 ///|
 fn carve_corridor_line(
   grid : @types.Grid2D,
-  x0 : Int,
-  y0 : Int,
-  x1 : Int,
-  y1 : Int,
-  width : Int
+  x0 : Int32,
+  y0 : Int32,
+  x1 : Int32,
+  y1 : Int32,
+  width : Int32,
 ) -> Unit {
   let mut x = x0
   let mut y = y0

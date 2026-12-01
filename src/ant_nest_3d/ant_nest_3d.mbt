@@ -1,15 +1,15 @@
 ///|
 pub(all) struct AntNest3dConfig {
-  width : Int
-  height : Int
-  depth : Int
-  num_entrances : Int
+  width : Int32
+  height : Int32
+  depth : Int32
+  num_entrances : Int32
   chamber_chance : Double
 }
 
 ///|
 pub fn AntNest3dConfig::default() -> AntNest3dConfig {
-  { width: 40, height: 20, depth: 4, num_entrances: 3, chamber_chance: 0.3 }
+  { width: 40, height: 20, depth: 4, num_entrances: 3, chamber_chance: 0.3, }
 }
 
 ///|
@@ -21,13 +21,13 @@ pub(all) struct AntNest3dResult {
 ///|
 fn carve_chamber(
   grid : @types.Grid3D,
-  cx : Int,
-  cy : Int,
-  z : Int,
+  cx : Int32,
+  cy : Int32,
+  z : Int32,
   tile : @types.Tile,
   rng : @types.RNG,
   rooms : Array[@types.Room],
-  room_id_counter : Array[Int]
+  room_id_counter : Array[Int32],
 ) -> Unit {
   let w = rng.rand_range(3, 6)
   let h = rng.rand_range(3, 6)
@@ -45,18 +45,18 @@ fn carve_chamber(
   grid.set(cx, cy, z, tile)
   let rid = room_id_counter[0]
   room_id_counter[0] = rid + 1
-  rooms.push({ rect: { x: rx, y: ry, w, h }, id: rid })
+  rooms.push({ rect: { x: rx, y: ry, w, h, }, id: rid, })
 }
 
 ///|
 fn dig_tunnel(
   grid : @types.Grid3D,
-  x1 : Int,
-  y1 : Int,
-  x2 : Int,
-  y2 : Int,
-  z : Int,
-  rng : @types.RNG
+  x1 : Int32,
+  y1 : Int32,
+  x2 : Int32,
+  y2 : Int32,
+  z : Int32,
+  rng : @types.RNG,
 ) -> Unit {
   let mut x = x1
   let mut y = y1
@@ -100,16 +100,13 @@ fn dig_tunnel(
 }
 
 ///|
-pub fn generate(
-  config : AntNest3dConfig,
-  rng : @types.RNG
-) -> AntNest3dResult {
+pub fn generate(config : AntNest3dConfig, rng : @types.RNG) -> AntNest3dResult {
   let width = config.width
   let height = config.height
   let depth_count = config.depth
   let grid = @types.Grid3D::make(width, height, depth_count, @types.Wall)
   let rooms : Array[@types.Room] = []
-  let room_id_counter : Array[Int] = [0]
+  let room_id_counter : Array[Int32] = [0]
   // Layer 0: Surface with entrance holes
   for y in 0..<height {
     for x in 0..<width {
@@ -117,7 +114,7 @@ pub fn generate(
     }
   }
   // Place entrances on surface
-  let entrances : Array[(Int, Int)] = []
+  let entrances : Array[(Int32, Int32)] = []
   for _i in 0..<config.num_entrances {
     let ex = rng.rand_range(3, width - 3)
     let ey = rng.rand_range(3, height - 3)
@@ -126,7 +123,7 @@ pub fn generate(
     // Mark entrance on surface
     let rid = room_id_counter[0]
     room_id_counter[0] = rid + 1
-    rooms.push({ rect: { x: ex - 1, y: ey - 1, w: 3, h: 3 }, id: rid })
+    rooms.push({ rect: { x: ex - 1, y: ey - 1, w: 3, h: 3, }, id: rid, })
   }
   // For each entrance, dig tunnels downward
   for entrance in entrances {
@@ -146,13 +143,13 @@ pub fn generate(
           let chamber_tile = if z == depth_count - 1 {
             @types.Start // queen chamber on deepest
           } else if rng.rand_bool(0.5) {
-            @types.Key // food storage
+            @types.Key
           } else {
-            @types.Goal // nursery
-          }
+            @types.Goal
+          } // food storage
+          // nursery
           carve_chamber(
-            grid, target_x, target_y, z, chamber_tile, rng, rooms,
-            room_id_counter,
+            grid, target_x, target_y, z, chamber_tile, rng, rooms, room_id_counter,
           )
         }
       }
@@ -187,11 +184,18 @@ pub fn generate(
       break
     }
   }
-  if not(has_queen) && depth_count > 1 {
+  if !has_queen && depth_count > 1 {
     let qx = width / 2
     let qy = height / 2
     carve_chamber(
-      grid, qx, qy, deepest, @types.Start, rng, rooms, room_id_counter,
+      grid,
+      qx,
+      qy,
+      deepest,
+      @types.Start,
+      rng,
+      rooms,
+      room_id_counter,
     )
     // Connect queen chamber to nearest entrance shaft
     if entrances.length() > 0 {
@@ -199,5 +203,5 @@ pub fn generate(
       dig_tunnel(grid, e.0, e.1, qx, qy, deepest, rng)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

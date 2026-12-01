@@ -1,11 +1,11 @@
 ///|
 pub(all) struct EllerConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   merge_chance : Double
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -68,8 +68,8 @@ pub fn generate(config : EllerConfig, rng : @types.RNG) -> EllerResult {
       }
       // Create vertical connections: at least one per set
       // Collect cells by set
-      let set_cells : Array[Array[Int]] = []
-      let set_ids : Array[Int] = []
+      let set_cells : Array[Array[Int32]] = []
+      let set_ids : Array[Int32] = []
       for col in 0..<maze_w {
         let sid = sets[col]
         let mut found = false
@@ -80,7 +80,7 @@ pub fn generate(config : EllerConfig, rng : @types.RNG) -> EllerResult {
             break
           }
         }
-        if not(found) {
+        if !found {
           set_ids.push(sid)
           set_cells.push([col])
         }
@@ -139,7 +139,7 @@ pub fn generate(config : EllerConfig, rng : @types.RNG) -> EllerResult {
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -147,7 +147,7 @@ pub fn generate(config : EllerConfig, rng : @types.RNG) -> EllerResult {
     let rx = rng.rand_range(0, ((w - rw - 1) / 2).max(1)) * 2 + 1
     let ry = rng.rand_range(0, ((h - rh - 1) / 2).max(1)) * 2 + 1
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -161,9 +161,9 @@ pub fn generate(config : EllerConfig, rng : @types.RNG) -> EllerResult {
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -171,5 +171,5 @@ pub fn generate(config : EllerConfig, rng : @types.RNG) -> EllerResult {
   // Place Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

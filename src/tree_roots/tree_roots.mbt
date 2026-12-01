@@ -1,14 +1,14 @@
 ///|
 pub(all) struct TreeRootsConfig {
-  width : Int
-  height : Int
-  depth : Int
+  width : Int32
+  height : Int32
+  depth : Int32
   branch_chance : Double
 }
 
 ///|
 pub fn TreeRootsConfig::default() -> TreeRootsConfig {
-  { width: 40, height: 20, depth: 4, branch_chance: 0.4 }
+  { width: 40, height: 20, depth: 4, branch_chance: 0.4, }
 }
 
 ///|
@@ -20,16 +20,16 @@ pub(all) struct TreeRootsResult {
 ///|
 fn grow_root(
   grid : @types.Grid3D,
-  x : Int,
-  y : Int,
-  z : Int,
-  dx : Int,
-  dy : Int,
+  x : Int32,
+  y : Int32,
+  z : Int32,
+  dx : Int32,
+  dy : Int32,
   rng : @types.RNG,
   branch_chance : Double,
   rooms : Array[@types.Room],
-  room_id_counter : Array[Int],
-  max_steps : Int
+  room_id_counter : Array[Int32],
+  max_steps : Int32,
 ) -> Unit {
   let mut cx = x
   let mut cy = y
@@ -37,7 +37,11 @@ fn grow_root(
   let mut cur_dx = dx
   let mut cur_dy = dy
   for _step in 0..<max_steps {
-    if cx < 0 || cx >= grid.width || cy < 0 || cy >= grid.height || cz < 0 ||
+    if cx < 0 ||
+      cx >= grid.width ||
+      cy < 0 ||
+      cy >= grid.height ||
+      cz < 0 ||
       cz >= grid.depth {
       return
     }
@@ -81,13 +85,20 @@ fn grow_root(
     }
   }
   // Place nutrient chamber at root tip
-  if cx >= 2 && cx < grid.width - 2 && cy >= 2 && cy < grid.height - 2 && cz >= 0 &&
+  if cx >= 2 &&
+    cx < grid.width - 2 &&
+    cy >= 2 &&
+    cy < grid.height - 2 &&
+    cz >= 0 &&
     cz < grid.depth {
     let chamber_w = rng.rand_range(2, 4)
     let chamber_h = rng.rand_range(2, 4)
     let rx = cx - chamber_w / 2
     let ry = cy - chamber_h / 2
-    if rx >= 0 && ry >= 0 && rx + chamber_w < grid.width && ry + chamber_h < grid.height {
+    if rx >= 0 &&
+      ry >= 0 &&
+      rx + chamber_w < grid.width &&
+      ry + chamber_h < grid.height {
       for dy in 0..<chamber_h {
         for dx in 0..<chamber_w {
           grid.set(rx + dx, ry + dy, cz, @types.Floor)
@@ -95,24 +106,22 @@ fn grow_root(
       }
       let rid = room_id_counter[0]
       room_id_counter[0] = rid + 1
-      rooms.push(
-        { rect: { x: rx, y: ry, w: chamber_w, h: chamber_h }, id: rid },
-      )
+      rooms.push({
+        rect: { x: rx, y: ry, w: chamber_w, h: chamber_h, },
+        id: rid,
+      })
     }
   }
 }
 
 ///|
-pub fn generate(
-  config : TreeRootsConfig,
-  rng : @types.RNG
-) -> TreeRootsResult {
+pub fn generate(config : TreeRootsConfig, rng : @types.RNG) -> TreeRootsResult {
   let width = config.width
   let height = config.height
   let depth_count = config.depth
   let grid = @types.Grid3D::make(width, height, depth_count, @types.Wall)
   let rooms : Array[@types.Room] = []
-  let room_id_counter : Array[Int] = [0]
+  let room_id_counter : Array[Int32] = [0]
   // Layer 0: surface with tree trunk at center
   let cx = width / 2
   let cy = height / 2
@@ -136,13 +145,14 @@ pub fn generate(
     }
   }
   // Surface room
-  rooms.push(
-    { rect: { x: 0, y: 0, w: width, h: height }, id: room_id_counter[0] },
-  )
+  rooms.push({
+    rect: { x: 0, y: 0, w: width, h: height, },
+    id: room_id_counter[0],
+  })
   room_id_counter[0] = room_id_counter[0] + 1
   // Grow roots downward from trunk base
   // Start roots from around the trunk on layer 1
-  let root_dirs : Array[(Int, Int)] = [
+  let root_dirs : Array[(Int32, Int32)] = [
     (1, 0),
     (-1, 0),
     (0, 1),
@@ -181,5 +191,5 @@ pub fn generate(
     grid.set(cx, cy, z, @types.Corridor)
     grid.set(cx, cy, z + 1, @types.Corridor)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

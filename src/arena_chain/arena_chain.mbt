@@ -1,15 +1,15 @@
 ///|
 pub(all) struct ArenaChainConfig {
-  width : Int
-  height : Int
-  num_arenas : Int
-  arena_min_size : Int
-  arena_max_size : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  num_arenas : Int32
+  arena_min_size : Int32
+  arena_max_size : Int32
+  corridor_width : Int32
   side_room_chance : Double
-  side_room_min_size : Int
-  side_room_max_size : Int
-  max_placement_attempts : Int
+  side_room_min_size : Int32
+  side_room_max_size : Int32
+  max_placement_attempts : Int32
 }
 
 ///|
@@ -36,20 +36,21 @@ pub(all) struct ArenaChainResult {
 }
 
 // Direction pattern for zigzag: right, down, left, down, ...
+
 ///|
-fn direction_pattern(idx : Int) -> @types.Point {
+fn direction_pattern(idx : Int32) -> @types.Point {
   match idx % 4 {
-    0 => { x: 1, y: 0 } // right
-    1 => { x: 0, y: 1 } // down
-    2 => { x: -1, y: 0 } // left
-    _ => { x: 0, y: 1 } // down
+    0 => { x: 1, y: 0, } // right
+    1 => { x: 0, y: 1, } // down
+    2 => { x: -1, y: 0, } // left
+    _ => { x: 0, y: 1, } // down
   }
 }
 
 ///|
 pub fn generate(
   config : ArenaChainConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> ArenaChainResult {
   let rooms : Array[@types.Room] = []
   let edges : Array[@types.Edge] = []
@@ -57,7 +58,10 @@ pub fn generate(
   let first_w = rng.rand_range(config.arena_min_size, config.arena_max_size + 1)
   let first_h = rng.rand_range(config.arena_min_size, config.arena_max_size + 1)
   let first_rect : @types.Rect = {
-    x: (config.width / 4 - first_w / 2).clamp(min=1, max=config.width - first_w - 1),
+    x: (config.width / 4 - first_w / 2).clamp(
+      min=1,
+      max=config.width - first_w - 1,
+    ),
     y: (config.height / 4 - first_h / 2).clamp(
       min=1,
       max=config.height - first_h - 1,
@@ -65,7 +69,7 @@ pub fn generate(
     w: first_w,
     h: first_h,
   }
-  rooms.push({ rect: first_rect, id: 0 })
+  rooms.push({ rect: first_rect, id: 0, })
   // Place remaining arenas in zigzag pattern
   for i in 1..<config.num_arenas {
     let dir = direction_pattern(i - 1)
@@ -74,14 +78,16 @@ pub fn generate(
     let prev = rooms[i - 1].rect
     let prev_center = prev.center()
     let mut placed = false
-    let mut best_rect : @types.Rect = { x: 1, y: 1, w: aw, h: ah }
+    let mut best_rect : @types.Rect = { x: 1, y: 1, w: aw, h: ah, }
     for _ in 0..<config.max_placement_attempts {
       let gap = rng.rand_range(3, 7)
       let spread = rng.rand_range(-3, 4)
-      let cx = prev_center.x + dir.x * (prev.w / 2 + aw / 2 + gap) + dir.y *
-        spread
-      let cy = prev_center.y + dir.y * (prev.h / 2 + ah / 2 + gap) + dir.x *
-        spread
+      let cx = prev_center.x +
+        dir.x * (prev.w / 2 + aw / 2 + gap) +
+        dir.y * spread
+      let cy = prev_center.y +
+        dir.y * (prev.h / 2 + ah / 2 + gap) +
+        dir.x * spread
       let candidate : @types.Rect = {
         x: (cx - aw / 2).clamp(min=1, max=config.width - aw - 1),
         y: (cy - ah / 2).clamp(min=1, max=config.height - ah - 1),
@@ -102,13 +108,13 @@ pub fn generate(
           break
         }
       }
-      if not(collides) {
+      if !collides {
         best_rect = candidate
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       // Fallback: place with offset from prev
       best_rect = {
         x: (prev_center.x + dir.x * (prev.w / 2 + aw / 2 + 3)).clamp(
@@ -123,8 +129,8 @@ pub fn generate(
         h: ah,
       }
     }
-    rooms.push({ rect: best_rect, id: i })
-    edges.push({ from: i - 1, to: i })
+    rooms.push({ rect: best_rect, id: i, })
+    edges.push({ from: i - 1, to: i, })
   }
   // Add side rooms
   let num_arenas = rooms.length()
@@ -149,7 +155,7 @@ pub fn generate(
         min=1,
         max=config.height - sh - 1,
       )
-      let side_rect : @types.Rect = { x: sx, y: sy, w: sw, h: sh }
+      let side_rect : @types.Rect = { x: sx, y: sy, w: sw, h: sh, }
       let mut collides = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -163,10 +169,10 @@ pub fn generate(
           break
         }
       }
-      if not(collides) {
+      if !collides {
         let side_id = rooms.length()
-        rooms.push({ rect: side_rect, id: side_id })
-        edges.push({ from: i, to: side_id })
+        rooms.push({ rect: side_rect, id: side_id, })
+        edges.push({ from: i, to: side_id, })
       }
     }
   }
@@ -184,8 +190,8 @@ pub fn generate(
     let to_c = to_room.rect.center()
     // Carve multiple parallel corridors for width
     for offset in 0..<config.corridor_width {
-      let from_offset : @types.Point = { x: from_c.x, y: from_c.y + offset }
-      let to_offset : @types.Point = { x: to_c.x, y: to_c.y + offset }
+      let from_offset : @types.Point = { x: from_c.x, y: from_c.y + offset, }
+      let to_offset : @types.Point = { x: to_c.x, y: to_c.y + offset, }
       grid.carve_l_corridor(from_offset, to_offset, @types.Corridor)
     }
   }
@@ -216,5 +222,5 @@ pub fn generate(
   grid.set(start_c.x, start_c.y, @types.Start)
   let goal_c = rooms[config.num_arenas - 1].rect.center()
   grid.set(goal_c.x, goal_c.y, @types.Goal)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }

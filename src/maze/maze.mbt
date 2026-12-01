@@ -1,15 +1,21 @@
 ///|
 pub(all) struct MazeConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
 pub fn MazeConfig::default() -> MazeConfig {
-  { width: 41, height: 21, room_chance: 0.15, room_min_size: 3, room_max_size: 5 }
+  {
+    width: 41,
+    height: 21,
+    room_chance: 0.15,
+    room_min_size: 3,
+    room_max_size: 5,
+  }
 }
 
 ///|
@@ -28,7 +34,7 @@ pub fn generate(config : MazeConfig, rng : @types.RNG) -> MazeResult {
   let start_x = 1
   let start_y = 1
   grid.set(start_x, start_y, @types.Corridor)
-  let stack : Array[@types.Point] = [{ x: start_x, y: start_y }]
+  let stack : Array[@types.Point] = [{ x: start_x, y: start_y, }]
   while stack.length() > 0 {
     let current = stack[stack.length() - 1]
     let neighbors = get_unvisited_neighbors(grid, current.x, current.y, w, h)
@@ -50,7 +56,7 @@ pub fn generate(config : MazeConfig, rng : @types.RNG) -> MazeResult {
   let maze_h = (h - 1) / 2
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -59,7 +65,7 @@ pub fn generate(config : MazeConfig, rng : @types.RNG) -> MazeResult {
     let rx = rng.rand_range(0, (w - rw - 1) / 2) * 2 + 1
     let ry = rng.rand_range(0, (h - rh - 1) / 2) * 2 + 1
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       // Check no overlap with existing rooms
       let mut overlaps = false
       for r in rooms {
@@ -74,9 +80,9 @@ pub fn generate(config : MazeConfig, rng : @types.RNG) -> MazeResult {
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -84,25 +90,28 @@ pub fn generate(config : MazeConfig, rng : @types.RNG) -> MazeResult {
   // Place Start and Goal at maze extremes
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn get_unvisited_neighbors(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  w : Int,
-  h : Int
+  x : Int32,
+  y : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Array[@types.Point] {
-  let dirs : Array[(Int, Int)] = [(0, -2), (0, 2), (-2, 0), (2, 0)]
+  let dirs : Array[(Int32, Int32)] = [(0, -2), (0, 2), (-2, 0), (2, 0)]
   let result : Array[@types.Point] = []
   for d in dirs {
     let nx = x + d.0
     let ny = y + d.1
-    if nx > 0 && nx < w - 1 && ny > 0 && ny < h - 1 &&
+    if nx > 0 &&
+      nx < w - 1 &&
+      ny > 0 &&
+      ny < h - 1 &&
       grid.get(nx, ny) == @types.Wall {
-      result.push({ x: nx, y: ny })
+      result.push({ x: nx, y: ny, })
     }
   }
   result

@@ -1,14 +1,14 @@
 ///|
 pub(all) struct OnewayGateConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
-  branch_factor : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
+  branch_factor : Int32
 }
 
 ///|
 pub fn OnewayGateConfig::default() -> OnewayGateConfig {
-  { width: 50, height: 30, num_rooms: 10, branch_factor: 2 }
+  { width: 50, height: 30, num_rooms: 10, branch_factor: 2, }
 }
 
 ///|
@@ -17,20 +17,26 @@ pub(all) struct OnewayGateResult {
   rooms : Array[@types.Room]
 }
 
-///| Node in the directed tree structure
+///|
+/// Node in the directed tree structure
 priv struct TreeNode {
-  id : Int
-  children : Array[Int]
+  id : Int32
+  children : Array[Int32]
 }
 
-///| Build a tree by assigning children to each node breadth-first
-fn build_tree(num_rooms : Int, branch_factor : Int, rng : @types.RNG) -> Array[TreeNode] {
+///|
+/// Build a tree by assigning children to each node breadth-first
+fn build_tree(
+  num_rooms : Int32,
+  branch_factor : Int32,
+  rng : @types.RNG,
+) -> Array[TreeNode] {
   let nodes : Array[TreeNode] = []
   for i in 0..<num_rooms {
-    nodes.push({ id: i, children: [] })
+    nodes.push({ id: i, children: [], })
   }
   // BFS assignment: each node gets up to branch_factor children
-  let queue : Array[Int] = [0]
+  let queue : Array[Int32] = [0]
   let mut next_id = 1
   let mut qi = 0
   while qi < queue.length() && next_id < num_rooms {
@@ -50,16 +56,18 @@ fn build_tree(num_rooms : Int, branch_factor : Int, rng : @types.RNG) -> Array[T
   nodes
 }
 
-///| Check if a node is a dead-end (leaf node)
-fn is_leaf(nodes : Array[TreeNode], id : Int) -> Bool {
+///|
+/// Check if a node is a dead-end (leaf node)
+fn is_leaf(nodes : Array[TreeNode], id : Int32) -> Bool {
   nodes[id].children.length() == 0
 }
 
-///| Place rooms on the grid avoiding overlap
+///|
+/// Place rooms on the grid avoiding overlap
 fn place_rooms_on_grid(
   nodes : Array[TreeNode],
   config : OnewayGateConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
   let min_size = 4
@@ -71,7 +79,7 @@ fn place_rooms_on_grid(
     for _ in 0..<80 {
       let rx = rng.rand_range(1, config.width - rw - 1)
       let ry = rng.rand_range(1, config.height - rh - 1)
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -85,28 +93,29 @@ fn place_rooms_on_grid(
           break
         }
       }
-      if not(overlaps) {
-        rooms.push({ rect, id: rooms.length() })
+      if !overlaps {
+        rooms.push({ rect, id: rooms.length(), })
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       let rx = rng.rand_range(1, config.width - rw - 1)
       let ry = rng.rand_range(1, config.height - rh - 1)
-      rooms.push({ rect: { x: rx, y: ry, w: rw, h: rh }, id: rooms.length() })
+      rooms.push({ rect: { x: rx, y: ry, w: rw, h: rh, }, id: rooms.length(), })
     }
   }
   rooms
 }
 
-///| Carve corridor with a Door tile at the midpoint (one-way gate)
+///|
+/// Carve corridor with a Door tile at the midpoint (one-way gate)
 fn carve_oneway_corridor(
   grid : @types.Grid2D,
   from : @types.Point,
-  to : @types.Point
+  to : @types.Point,
 ) -> Unit {
-  let mid : @types.Point = { x: to.x, y: from.y }
+  let mid : @types.Point = { x: to.x, y: from.y, }
   grid.carve_line(from, mid, @types.Corridor)
   grid.carve_line(mid, to, @types.Corridor)
   // Place door (one-way gate) at the bend
@@ -116,7 +125,10 @@ fn carve_oneway_corridor(
 }
 
 ///|
-pub fn generate(config : OnewayGateConfig, rng : @types.RNG) -> OnewayGateResult {
+pub fn generate(
+  config : OnewayGateConfig,
+  rng : @types.RNG,
+) -> OnewayGateResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let nodes = build_tree(config.num_rooms, config.branch_factor, rng)
   let rooms = place_rooms_on_grid(nodes, config, rng)
@@ -154,5 +166,5 @@ pub fn generate(config : OnewayGateConfig, rng : @types.RNG) -> OnewayGateResult
       break
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

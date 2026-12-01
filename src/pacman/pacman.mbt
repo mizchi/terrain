@@ -1,11 +1,11 @@
 ///|
 pub(all) struct PacmanConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   wall_density : Double
-  corridor_width : Int
-  chamber_size : Int
-  symmetry : Int
+  corridor_width : Int32
+  chamber_size : Int32
+  symmetry : Int32
 }
 
 ///|
@@ -27,16 +27,16 @@ pub(all) struct PacmanResult {
 }
 
 ///|
-fn count_wall_neighbors(grid : @types.Grid2D, x : Int, y : Int) -> Int {
+fn count_wall_neighbors(grid : @types.Grid2D, x : Int32, y : Int32) -> Int32 {
   let mut count = 0
-  for dy in -1..=1 {
-    for dx in -1..=1 {
+  for dy in -1..<=1 {
+    for dx in -1..<=1 {
       if dx == 0 && dy == 0 {
         continue
       }
       let nx = x + dx
       let ny = y + dy
-      if not(grid.in_bounds(nx, ny)) || grid.get(nx, ny) == @types.Wall {
+      if !grid.in_bounds(nx, ny) || grid.get(nx, ny) == @types.Wall {
         count += 1
       }
     }
@@ -79,11 +79,9 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
             if walls < 3 {
               grid.set(x, y, @types.Floor)
             }
-          } else {
             // Floor becomes wall if surrounded by too many walls
-            if walls >= 5 {
-              grid.set(x, y, @types.Wall)
-            }
+          } else if walls >= 5 {
+            grid.set(x, y, @types.Wall)
           }
         }
       }
@@ -140,10 +138,8 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
             if walls < 3 {
               grid.set(x, y, @types.Floor)
             }
-          } else {
-            if walls >= 5 {
-              grid.set(x, y, @types.Wall)
-            }
+          } else if walls >= 5 {
+            grid.set(x, y, @types.Wall)
           }
         }
       }
@@ -188,10 +184,10 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
     h: config.chamber_size,
   }
   grid.fill_rect(chamber_rect, @types.Floor)
-  rooms.push({ rect: chamber_rect, id: 0 })
+  rooms.push({ rect: chamber_rect, id: 0, })
   // Add openings from chamber to the corridors (4 cardinal directions)
   // Top opening
-  for x in (cx - 1)..=(cx + 1) {
+  for x in (cx - 1)..<=(cx + 1) {
     for y in (cy - half_chamber - 1)..<(cy - half_chamber) {
       if grid.in_bounds(x, y) {
         grid.set(x, y, @types.Floor)
@@ -199,7 +195,7 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
     }
   }
   // Bottom opening
-  for x in (cx - 1)..=(cx + 1) {
+  for x in (cx - 1)..<=(cx + 1) {
     for y in (cy + half_chamber + 1)..<(cy + half_chamber + 2) {
       if grid.in_bounds(x, y) {
         grid.set(x, y, @types.Floor)
@@ -207,7 +203,7 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
     }
   }
   // Left opening
-  for y in (cy - 1)..=(cy + 1) {
+  for y in (cy - 1)..<=(cy + 1) {
     for x in (cx - half_chamber - 1)..<(cx - half_chamber) {
       if grid.in_bounds(x, y) {
         grid.set(x, y, @types.Floor)
@@ -215,7 +211,7 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
     }
   }
   // Right opening
-  for y in (cy - 1)..=(cy + 1) {
+  for y in (cy - 1)..<=(cy + 1) {
     for x in (cx + half_chamber + 1)..<(cx + half_chamber + 2) {
       if grid.in_bounds(x, y) {
         grid.set(x, y, @types.Floor)
@@ -231,8 +227,8 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
         // Try to find a rectangular region starting here
         let mut max_w = 0
         while x + max_w < config.width - 1 &&
-          grid.get(x + max_w, y) == @types.Floor &&
-          visited.get(x + max_w, y) == @types.Empty {
+              grid.get(x + max_w, y) == @types.Floor &&
+              visited.get(x + max_w, y) == @types.Empty {
           max_w += 1
         }
         let mut max_h = 1
@@ -251,8 +247,8 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
         }
         // Only record if it's a meaningful room (not just a corridor)
         if max_w >= 3 && max_h >= 3 {
-          let rect : @types.Rect = { x, y, w: max_w, h: max_h }
-          rooms.push({ rect, id: rooms.length() })
+          let rect : @types.Rect = { x, y, w: max_w, h: max_h, }
+          rooms.push({ rect, id: rooms.length(), })
           // Mark as visited
           for vy in y..<(y + max_h) {
             for vx in x..<(x + max_w) {
@@ -267,5 +263,5 @@ pub fn generate(config : PacmanConfig, rng : @types.RNG) -> PacmanResult {
   grid.set(1, cy, @types.Start)
   // Place Goal at right side, center height
   grid.set(config.width - 2, cy, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

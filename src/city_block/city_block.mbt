@@ -1,9 +1,9 @@
 ///|
 pub(all) struct CityBlockConfig {
-  width : Int
-  height : Int
-  block_size : Int
-  street_width : Int
+  width : Int32
+  height : Int32
+  block_size : Int32
+  street_width : Int32
   building_chance : Double
   door_chance : Double
   remove_street_chance : Double
@@ -32,7 +32,7 @@ pub(all) struct CityBlockResult {
 fn lay_streets(
   grid : @types.Grid2D,
   config : CityBlockConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   let stride = config.block_size + config.street_width
   // Lay horizontal streets
@@ -42,7 +42,7 @@ fn lay_streets(
     if y % stride < config.street_width {
       for x in 0..<config.width {
         // Randomly remove some street segments
-        if not(rng.rand_bool(config.remove_street_chance)) {
+        if !rng.rand_bool(config.remove_street_chance) {
           for sw in 0..<config.street_width {
             if y + sw < config.height {
               grid.set(x, y + sw, @types.Corridor)
@@ -58,7 +58,7 @@ fn lay_streets(
   while x < config.width {
     if x % stride < config.street_width {
       for y in 0..<config.height {
-        if not(rng.rand_bool(config.remove_street_chance)) {
+        if !rng.rand_bool(config.remove_street_chance) {
           for sw in 0..<config.street_width {
             if x + sw < config.width {
               grid.set(x + sw, y, @types.Corridor)
@@ -76,7 +76,7 @@ fn fill_blocks(
   grid : @types.Grid2D,
   config : CityBlockConfig,
   rng : @types.RNG,
-  rooms : Array[@types.Room]
+  rooms : Array[@types.Room],
 ) -> Unit {
   let stride = config.block_size + config.street_width
   // Iterate over each block
@@ -85,7 +85,8 @@ fn fill_blocks(
     let mut bx = config.street_width
     while bx + config.block_size <= config.width {
       // Check if this position is aligned with the block grid
-      if by % stride == config.street_width && bx % stride == config.street_width {
+      if by % stride == config.street_width &&
+        bx % stride == config.street_width {
         if rng.rand_bool(config.building_chance) {
           // Fill block with Floor (building)
           let rect : @types.Rect = {
@@ -95,7 +96,7 @@ fn fill_blocks(
             h: config.block_size,
           }
           grid.fill_rect(rect, @types.Floor)
-          let room : @types.Room = { rect, id: rooms.length() }
+          let room : @types.Room = { rect, id: rooms.length(), }
           rooms.push(room)
           // Add doors on edges adjacent to streets
           add_doors(grid, config, rng, bx, by)
@@ -123,8 +124,8 @@ fn add_doors(
   grid : @types.Grid2D,
   config : CityBlockConfig,
   rng : @types.RNG,
-  bx : Int,
-  by : Int
+  bx : Int32,
+  by : Int32,
 ) -> Unit {
   let bs = config.block_size
   // Try to add a door on each of the 4 sides
@@ -167,15 +168,12 @@ fn add_doors(
 }
 
 ///|
-pub fn generate(
-  config : CityBlockConfig,
-  rng : @types.RNG
-) -> CityBlockResult {
+pub fn generate(config : CityBlockConfig, rng : @types.RNG) -> CityBlockResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
   // First lay down the street grid
   lay_streets(grid, config, rng)
   // Then fill in the blocks
   fill_blocks(grid, config, rng, rooms)
-  { grid, rooms }
+  { grid, rooms, }
 }

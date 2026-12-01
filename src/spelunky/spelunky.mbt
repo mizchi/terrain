@@ -1,11 +1,11 @@
 ///|
 pub(all) struct SpelunkyConfig {
-  width : Int
-  height : Int
-  grid_cols : Int
-  grid_rows : Int
-  room_min_size : Int
-  room_max_size : Int
+  width : Int32
+  height : Int32
+  grid_cols : Int32
+  grid_rows : Int32
+  room_min_size : Int32
+  room_max_size : Int32
   off_path_chance : Double
 }
 
@@ -43,7 +43,7 @@ pub fn generate(config : SpelunkyConfig, rng : @types.RNG) -> SpelunkyResult {
   for row in 0..<config.grid_rows {
     for col in 0..<config.grid_cols {
       let idx = row * config.grid_cols + col
-      if not(active[idx]) && rng.rand_bool(config.off_path_chance) {
+      if !active[idx] && rng.rand_bool(config.off_path_chance) {
         active[idx] = true
       }
     }
@@ -66,8 +66,8 @@ pub fn generate(config : SpelunkyConfig, rng : @types.RNG) -> SpelunkyResult {
         let cell_y = 1 + row * cell_h
         let rx = cell_x + (cell_w - rw) / 2
         let ry = cell_y + (cell_h - rh) / 2
-        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
-        let room : @types.Room = { rect, id: room_id }
+        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
+        let room : @types.Room = { rect, id: room_id, }
         rooms.push(room)
         room_grid[idx] = Some(room)
         room_id += 1
@@ -107,16 +107,15 @@ pub fn generate(config : SpelunkyConfig, rng : @types.RNG) -> SpelunkyResult {
       if col + 1 < config.grid_cols {
         let right_idx = row * config.grid_cols + (col + 1)
         match (room_grid[idx], room_grid[right_idx]) {
-          (Some(r1), Some(r2)) => {
+          (Some(r1), Some(r2)) =>
             // Only connect if not already on path consecutively
-            if not(is_path_consecutive(path, col, row, col + 1, row)) {
+            if !is_path_consecutive(path, col, row, col + 1, row) {
               grid.carve_l_corridor(
                 r1.rect.center(),
                 r2.rect.center(),
                 @types.Corridor,
               )
             }
-          }
           _ => ()
         }
       }
@@ -124,15 +123,14 @@ pub fn generate(config : SpelunkyConfig, rng : @types.RNG) -> SpelunkyResult {
       if row + 1 < config.grid_rows {
         let below_idx = (row + 1) * config.grid_cols + col
         match (room_grid[idx], room_grid[below_idx]) {
-          (Some(r1), Some(r2)) => {
-            if not(is_path_consecutive(path, col, row, col, row + 1)) {
+          (Some(r1), Some(r2)) =>
+            if !is_path_consecutive(path, col, row, col, row + 1) {
               grid.carve_l_corridor(
                 r1.rect.center(),
                 r2.rect.center(),
                 @types.Corridor,
               )
             }
-          }
           _ => ()
         }
       }
@@ -188,19 +186,19 @@ pub fn generate(config : SpelunkyConfig, rng : @types.RNG) -> SpelunkyResult {
       _ => ()
     }
   }
-  { grid, rooms, path: world_path }
+  { grid, rooms, path: world_path, }
 }
 
 ///|
 fn generate_path(
-  cols : Int,
-  rows : Int,
-  rng : @types.RNG
+  cols : Int32,
+  rows : Int32,
+  rng : @types.RNG,
 ) -> Array[@types.Point] {
   let path : Array[@types.Point] = []
   let mut col = rng.next_int(cols)
   let mut row = 0
-  path.push({ x: col, y: row })
+  path.push({ x: col, y: row, })
   let mut h_streak = 0
   while row < rows - 1 {
     // Choose direction: 0=left, 1=right, 2=down
@@ -208,15 +206,15 @@ fn generate_path(
     if dir == 0 && col > 0 && h_streak < 2 {
       col -= 1
       h_streak += 1
-      path.push({ x: col, y: row })
+      path.push({ x: col, y: row, })
     } else if dir == 1 && col < cols - 1 && h_streak < 2 {
       col += 1
       h_streak += 1
-      path.push({ x: col, y: row })
+      path.push({ x: col, y: row, })
     } else {
       row += 1
       h_streak = 0
-      path.push({ x: col, y: row })
+      path.push({ x: col, y: row, })
     }
   }
   path
@@ -225,10 +223,10 @@ fn generate_path(
 ///|
 fn is_path_consecutive(
   path : Array[@types.Point],
-  x1 : Int,
-  y1 : Int,
-  x2 : Int,
-  y2 : Int
+  x1 : Int32,
+  y1 : Int32,
+  x2 : Int32,
+  y2 : Int32,
 ) -> Bool {
   for i in 1..<path.length() {
     let prev = path[i - 1]

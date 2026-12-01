@@ -1,28 +1,28 @@
 ///|
 pub(all) struct MidpointDisplacementConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   roughness : Double
-  num_layers : Int
+  num_layers : Int32
   threshold : Double
 }
 
 ///|
 pub fn MidpointDisplacementConfig::default() -> MidpointDisplacementConfig {
-  { width: 50, height: 25, roughness: 0.5, num_layers: 3, threshold: 0.5 }
+  { width: 50, height: 25, roughness: 0.5, num_layers: 3, threshold: 0.5, }
 }
 
 ///|
 pub(all) struct MidpointDisplacementResult {
   grid : @types.Grid2D
   rooms : Array[@types.Room]
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
 pub fn generate(
   config : MidpointDisplacementConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> MidpointDisplacementResult {
   let w = config.width
   let h = config.height
@@ -98,14 +98,14 @@ pub fn generate(
   let rooms = find_rooms(grid, w, h)
   // Place Start and Goal
   place_start_goal(grid, w, h)
-  { grid, rooms, open_cells }
+  { grid, rooms, open_cells, }
 }
 
 ///|
 fn midpoint_displacement_1d(
-  length : Int,
+  length : Int32,
   roughness : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[Double] {
   // Find power of 2 that covers the length
   let mut size = 2
@@ -167,14 +167,14 @@ fn rand_offset(rng : @types.RNG, range : Double) -> Double {
 }
 
 ///|
-fn ensure_connectivity(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
+fn ensure_connectivity(grid : @types.Grid2D, w : Int32, h : Int32) -> Unit {
   let visited = Array::make(w * h, false)
   let components : Array[Array[@types.Point]] = []
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
       let idx = y * w + x
       let t = grid.get(x, y)
-      if not(visited[idx]) && (t == @types.Floor || t == @types.Corridor) {
+      if !visited[idx] && (t == @types.Floor || t == @types.Corridor) {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * w + p.x] = true
@@ -205,18 +205,14 @@ fn ensure_connectivity(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
 }
 
 ///|
-fn find_rooms(
-  grid : @types.Grid2D,
-  w : Int,
-  h : Int
-) -> Array[@types.Room] {
+fn find_rooms(grid : @types.Grid2D, w : Int32, h : Int32) -> Array[@types.Room] {
   let visited = Array::make(w * h, false)
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
       let idx = y * w + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         let mut min_x = w
         let mut min_y = h
@@ -238,17 +234,15 @@ fn find_rooms(
           }
         }
         if comp.length() > 4 {
-          rooms.push(
-            {
-              rect: {
-                x: min_x,
-                y: min_y,
-                w: max_x - min_x + 1,
-                h: max_y - min_y + 1,
-              },
-              id: room_id,
+          rooms.push({
+            rect: {
+              x: min_x,
+              y: min_y,
+              w: max_x - min_x + 1,
+              h: max_y - min_y + 1,
             },
-          )
+            id: room_id,
+          })
           room_id += 1
         }
       }
@@ -258,12 +252,12 @@ fn find_rooms(
 }
 
 ///|
-fn place_start_goal(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
+fn place_start_goal(grid : @types.Grid2D, w : Int32, h : Int32) -> Unit {
   let mut start_set = false
   let mut goal_set = false
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
-      if not(start_set) && grid.get(x, y) == @types.Floor {
+      if !start_set && grid.get(x, y) == @types.Floor {
         grid.set(x, y, @types.Start)
         start_set = true
       }
@@ -271,7 +265,7 @@ fn place_start_goal(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
   }
   for y = h - 2; y > 0; y = y - 1 {
     for x = w - 2; x > 0; x = x - 1 {
-      if not(goal_set) && grid.get(x, y) == @types.Floor {
+      if !goal_set && grid.get(x, y) == @types.Floor {
         grid.set(x, y, @types.Goal)
         goal_set = true
       }

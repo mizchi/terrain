@@ -1,13 +1,13 @@
 ///|
 pub(all) struct HexWfcConfig {
-  cols : Int
-  rows : Int
-  max_retries : Int
+  cols : Int32
+  rows : Int32
+  max_retries : Int32
 }
 
 ///|
 pub fn HexWfcConfig::default() -> HexWfcConfig {
-  { cols: 20, rows: 15, max_retries: 10 }
+  { cols: 20, rows: 15, max_retries: 10, }
 }
 
 ///|
@@ -26,11 +26,11 @@ priv struct CellState {
 
 ///|
 fn make_cell_state() -> CellState {
-  { can_floor: true, can_wall: true, collapsed: false, tile: @types.Empty }
+  { can_floor: true, can_wall: true, collapsed: false, tile: @types.Empty, }
 }
 
 ///|
-fn CellState::entropy(self : CellState) -> Int {
+fn CellState::entropy(self : CellState) -> Int32 {
   if self.collapsed {
     return 0
   }
@@ -60,7 +60,7 @@ pub fn generate(config : HexWfcConfig, rng : @types.RNG) -> HexWfcResult {
     while remaining > 0 {
       // Find uncollapsed cell with lowest entropy (> 0)
       let mut min_entropy = 3
-      let mut candidates : Array[Int] = []
+      let mut candidates : Array[Int32] = []
       for i in 0..<total {
         if states[i].collapsed {
           continue
@@ -78,7 +78,7 @@ pub fn generate(config : HexWfcConfig, rng : @types.RNG) -> HexWfcResult {
           candidates.push(i)
         }
       }
-      if not(success) || candidates.length() == 0 {
+      if !success || candidates.length() == 0 {
         break
       }
       // Pick random cell among lowest entropy
@@ -108,25 +108,25 @@ pub fn generate(config : HexWfcConfig, rng : @types.RNG) -> HexWfcResult {
       propagate(hex, states, cols, rows, col, row)
     }
     if success && remaining == 0 {
-      return { grid: hex, success: true }
+      return { grid: hex, success: true, }
     }
   }
   // All retries failed, return last attempt
   let grid = @types.HexGrid::make(cols, rows, @types.Floor)
-  { grid, success: false }
+  { grid, success: false, }
 }
 
 ///|
 fn propagate(
   hex : @types.HexGrid,
   states : Array[CellState],
-  cols : Int,
-  _rows : Int,
-  col : Int,
-  row : Int
+  cols : Int32,
+  _rows : Int32,
+  col : Int32,
+  row : Int32,
 ) -> Unit {
   // BFS propagation from collapsed cell
-  let queue : Array[(Int, Int)] = [(col, row)]
+  let queue : Array[(Int32, Int32)] = [(col, row)]
   let mut qi = 0
   while qi < queue.length() {
     let current = queue[qi]
@@ -158,7 +158,8 @@ fn propagate(
         }
       }
       // If all collapsed neighbors are walls, forbid wall (prevent large wall blobs)
-      if collapsed_neighbor_count >= 3 && wall_neighbor_count == collapsed_neighbor_count {
+      if collapsed_neighbor_count >= 3 &&
+        wall_neighbor_count == collapsed_neighbor_count {
         if nstate.can_wall {
           nstate.can_wall = false
           changed = true
@@ -166,7 +167,8 @@ fn propagate(
       }
       // If too many floor neighbors, allow wall to create some structure
       let floor_count = collapsed_neighbor_count - wall_neighbor_count
-      if collapsed_neighbor_count >= 4 && floor_count == collapsed_neighbor_count {
+      if collapsed_neighbor_count >= 4 &&
+        floor_count == collapsed_neighbor_count {
         // All neighbors are floor - still allow both options
         ignore(floor_count)
       }

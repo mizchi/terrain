@@ -5,13 +5,13 @@
 
 ///|
 pub(all) struct PenroseConfig {
-  width : Int
-  height : Int
-  num_lines : Int
+  width : Int32
+  height : Int32
+  num_lines : Int32
   floor_chance : Double
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -33,11 +33,12 @@ pub(all) struct PenroseResult {
   rooms : Array[@types.Room]
 }
 
-///| A vertex produced by the multigrid method.
+///|
+/// A vertex produced by the multigrid method.
 priv struct GridVertex {
   gx : Double
   gy : Double
-  kind : Int // 0 = thick rhombus region, 1 = thin
+  kind : Int32 // 0 = thick rhombus region, 1 = thin
 }
 
 ///|
@@ -54,7 +55,8 @@ fn abs_double(x : Double) -> Double {
   }
 }
 
-///| Generate a Penrose-tiling dungeon.
+///|
+/// Generate a Penrose-tiling dungeon.
 ///
 ///  The algorithm uses de Bruijn's multigrid (5-grid) method:
 ///  1. Create 5 families of parallel lines, each rotated by 72 degrees.
@@ -104,7 +106,7 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
           let ny2 = dir_x[k2]
           let det = nx1 * ny2 - nx2 * ny1
           if abs_double(det) < 1.0e-9 {
-            continue i2 + 1
+            continue
           }
           let d1 = offsets[k1][i1]
           let d2 = offsets[k2][i2]
@@ -125,14 +127,14 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
             index_sum += strip
           }
           let kind = index_sum % 2
-          vertices.push({ gx: ix, gy: iy, kind })
+          vertices.push({ gx: ix, gy: iy, kind, })
         }
       }
       continue k2 + 1
     }
   }
   if vertices.length() == 0 {
-    return { grid, rooms }
+    return { grid, rooms, }
   }
   // --- Step 3: Map vertices to grid coordinates ---
   let mut min_gx = vertices[0].gx
@@ -205,7 +207,7 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
     for x in 1..<(config.width - 1) {
       if grid.get(x, y) == @types.Floor {
         // Expand to cardinal neighbours that are Wall
-        let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         for d in dirs {
           let nx = x + d.0
           let ny = y + d.1
@@ -227,7 +229,7 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
   // --- Step 6: Place rectangular rooms ---
   let max_room_attempts = config.width * config.height / 10
   for _ in 0..<max_room_attempts {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -235,7 +237,7 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
     let rx = rng.rand_range(1, config.width - rw - 1)
     let ry = rng.rand_range(1, config.height - rh - 1)
     // Check overlap with existing rooms
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     let mut overlaps = false
     for r in rooms {
       if rect.intersects(r.rect) {
@@ -255,12 +257,12 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
         }
       }
     }
-    if not(touches_floor) {
+    if !touches_floor {
       continue
     }
     // Carve the room
     grid.fill_rect(rect, @types.Floor)
-    rooms.push({ rect, id: rooms.length() })
+    rooms.push({ rect, id: rooms.length(), })
   }
   // --- Step 7: Connect isolated floor regions via corridors ---
   // Simple: connect each room center to the next
@@ -282,10 +284,10 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
     for y in 1..<(config.height - 1) {
       for x in 1..<(config.width - 1) {
         if grid.get(x, y) == @types.Floor {
-          if not(placed_start) {
+          if !placed_start {
             grid.set(x, y, @types.Start)
             placed_start = true
-          } else if not(placed_goal) {
+          } else if !placed_goal {
             grid.set(x, y, @types.Goal)
             placed_goal = true
           }
@@ -293,5 +295,5 @@ pub fn generate(config : PenroseConfig, rng : @types.RNG) -> PenroseResult {
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

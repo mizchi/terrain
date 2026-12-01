@@ -1,14 +1,14 @@
 ///|
 pub(all) struct MirrorDungeonConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
   corruption : Double
 }
 
 ///|
 pub fn MirrorDungeonConfig::default() -> MirrorDungeonConfig {
-  { width: 50, height: 30, num_rooms: 6, corruption: 0.15 }
+  { width: 50, height: 30, num_rooms: 6, corruption: 0.15, }
 }
 
 ///|
@@ -17,7 +17,8 @@ pub(all) struct MirrorDungeonResult {
   rooms : Array[@types.Room]
 }
 
-///| BSP-like node for the left half
+///|
+/// BSP-like node for the left half
 priv struct MirrorBspNode {
   rect : @types.Rect
   left : MirrorBspNode?
@@ -25,16 +26,17 @@ priv struct MirrorBspNode {
   room : @types.Rect?
 }
 
-///| Split a rectangle recursively for BSP room generation
+///|
+/// Split a rectangle recursively for BSP room generation
 fn bsp_split(
   rect : @types.Rect,
-  depth : Int,
-  max_depth : Int,
-  min_size : Int,
-  rng : @types.RNG
+  depth : Int32,
+  max_depth : Int32,
+  min_size : Int32,
+  rng : @types.RNG,
 ) -> MirrorBspNode {
   if depth >= max_depth || (rect.w < min_size * 2 && rect.h < min_size * 2) {
-    return { rect, left: None, right: None, room: None }
+    return { rect, left: None, right: None, room: None, }
   }
   let horizontal = if rect.w > rect.h * 2 {
     false
@@ -45,10 +47,15 @@ fn bsp_split(
   }
   if horizontal {
     if rect.h < min_size * 2 {
-      return { rect, left: None, right: None, room: None }
+      return { rect, left: None, right: None, room: None, }
     }
     let split_y = rng.rand_range(rect.y + min_size, rect.y + rect.h - min_size)
-    let top : @types.Rect = { x: rect.x, y: rect.y, w: rect.w, h: split_y - rect.y }
+    let top : @types.Rect = {
+      x: rect.x,
+      y: rect.y,
+      w: rect.w,
+      h: split_y - rect.y,
+    }
     let bottom : @types.Rect = {
       x: rect.x,
       y: split_y,
@@ -57,10 +64,10 @@ fn bsp_split(
     }
     let left = bsp_split(top, depth + 1, max_depth, min_size, rng)
     let right = bsp_split(bottom, depth + 1, max_depth, min_size, rng)
-    { rect, left: Some(left), right: Some(right), room: None }
+    { rect, left: Some(left), right: Some(right), room: None, }
   } else {
     if rect.w < min_size * 2 {
-      return { rect, left: None, right: None, room: None }
+      return { rect, left: None, right: None, room: None, }
     }
     let split_x = rng.rand_range(rect.x + min_size, rect.x + rect.w - min_size)
     let left_rect : @types.Rect = {
@@ -77,22 +84,23 @@ fn bsp_split(
     }
     let left = bsp_split(left_rect, depth + 1, max_depth, min_size, rng)
     let right = bsp_split(right_rect, depth + 1, max_depth, min_size, rng)
-    { rect, left: Some(left), right: Some(right), room: None }
+    { rect, left: Some(left), right: Some(right), room: None, }
   }
 }
 
-///| Place rooms in BSP leaf nodes
+///|
+/// Place rooms in BSP leaf nodes
 fn bsp_place_rooms(
   node : MirrorBspNode,
-  min_size : Int,
+  min_size : Int32,
   rng : @types.RNG,
-  rooms : Array[@types.Room]
+  rooms : Array[@types.Room],
 ) -> MirrorBspNode {
   match (node.left, node.right) {
     (Some(l), Some(r)) => {
       let new_left = bsp_place_rooms(l, min_size, rng, rooms)
       let new_right = bsp_place_rooms(r, min_size, rng, rooms)
-      { ..node, left: Some(new_left), right: Some(new_right) }
+      { ..node, left: Some(new_left), right: Some(new_right), }
     }
     _ => {
       let r = node.rect
@@ -101,9 +109,14 @@ fn bsp_place_rooms(
         let room_h = rng.rand_range(min_size, r.h)
         let room_x = rng.rand_range(r.x, r.x + r.w - room_w)
         let room_y = rng.rand_range(r.y, r.y + r.h - room_h)
-        let room_rect : @types.Rect = { x: room_x, y: room_y, w: room_w, h: room_h }
-        rooms.push({ rect: room_rect, id: rooms.length() })
-        { ..node, room: Some(room_rect) }
+        let room_rect : @types.Rect = {
+          x: room_x,
+          y: room_y,
+          w: room_w,
+          h: room_h,
+        }
+        rooms.push({ rect: room_rect, id: rooms.length(), })
+        { ..node, room: Some(room_rect), }
       } else {
         node
       }
@@ -111,7 +124,8 @@ fn bsp_place_rooms(
   }
 }
 
-///| Get a room center from a BSP node (traversing left-first)
+///|
+/// Get a room center from a BSP node (traversing left-first)
 fn bsp_get_center(node : MirrorBspNode) -> @types.Point? {
   match node.room {
     Some(r) => Some(r.center())
@@ -127,8 +141,13 @@ fn bsp_get_center(node : MirrorBspNode) -> @types.Point? {
   }
 }
 
-///| Connect rooms in the BSP tree with corridors
-fn bsp_connect(node : MirrorBspNode, grid : @types.Grid2D, tile : @types.Tile) -> Unit {
+///|
+/// Connect rooms in the BSP tree with corridors
+fn bsp_connect(
+  node : MirrorBspNode,
+  grid : @types.Grid2D,
+  tile : @types.Tile,
+) -> Unit {
   match (node.left, node.right) {
     (Some(l), Some(r)) => {
       bsp_connect(l, grid, tile)
@@ -144,18 +163,19 @@ fn bsp_connect(node : MirrorBspNode, grid : @types.Grid2D, tile : @types.Tile) -
   }
 }
 
-///| Mirror the left half to the right half, using different tiles
+///|
+/// Mirror the left half to the right half, using different tiles
 fn mirror_half(
   grid : @types.Grid2D,
-  half_w : Int,
-  full_w : Int,
+  half_w : Int32,
+  full_w : Int32,
   corruption : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   for y in 0..<grid.height {
     for x in 0..<half_w {
       let mirror_x = full_w - 1 - x
-      if not(grid.in_bounds(mirror_x, y)) {
+      if !grid.in_bounds(mirror_x, y) {
         continue
       }
       let tile = grid.get(x, y)
@@ -177,11 +197,12 @@ fn mirror_half(
   }
 }
 
-///| Create mirrored rooms (reflected across the vertical axis)
+///|
+/// Create mirrored rooms (reflected across the vertical axis)
 fn create_mirrored_rooms(
   original_rooms : Array[@types.Room],
-  _half_w : Int,
-  full_w : Int
+  _half_w : Int32,
+  full_w : Int32,
 ) -> Array[@types.Room] {
   let mirrored : Array[@types.Room] = []
   for room in original_rooms {
@@ -200,11 +221,12 @@ fn create_mirrored_rooms(
   mirrored
 }
 
-///| Carve a vertical corridor down the center connecting both halves
+///|
+/// Carve a vertical corridor down the center connecting both halves
 fn carve_central_corridor(
   grid : @types.Grid2D,
-  center_x : Int,
-  height : Int
+  center_x : Int32,
+  height : Int32,
 ) -> Unit {
   // Find connected floor sections and carve corridor between them
   let mut first_floor_y = -1
@@ -232,7 +254,7 @@ fn carve_central_corridor(
   }
   // Carve the central corridor
   if first_floor_y >= 0 && last_floor_y >= 0 {
-    for y in first_floor_y..=last_floor_y {
+    for y in first_floor_y..<=last_floor_y {
       if grid.in_bounds(center_x, y) {
         grid.set(center_x, y, @types.Door)
       }
@@ -250,12 +272,17 @@ fn carve_central_corridor(
 ///|
 pub fn generate(
   config : MirrorDungeonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> MirrorDungeonResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let half_w = config.width / 2 - 1
   // Generate BSP rooms on the left half only
-  let left_region : @types.Rect = { x: 1, y: 1, w: half_w, h: config.height - 2 }
+  let left_region : @types.Rect = {
+    x: 1,
+    y: 1,
+    w: half_w,
+    h: config.height - 2,
+  }
   let max_depth = 3
   let min_size = 3
   let left_rooms : Array[@types.Room] = []
@@ -318,5 +345,5 @@ pub fn generate(
   for room in mirrored_rooms {
     all_rooms.push(room)
   }
-  { grid: grid, rooms: all_rooms }
+  { grid, rooms: all_rooms, }
 }

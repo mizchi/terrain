@@ -1,11 +1,11 @@
 ///|
 pub(all) struct IsaacConfig {
-  width : Int
-  height : Int
-  room_size : Int
-  num_rooms : Int
-  min_rooms : Int
-  max_dead_ends : Int
+  width : Int32
+  height : Int32
+  room_size : Int32
+  num_rooms : Int32
+  min_rooms : Int32
+  max_dead_ends : Int32
 }
 
 ///|
@@ -26,21 +26,23 @@ pub(all) struct IsaacResult {
   rooms : Array[@types.Room]
 }
 
-///| Tracks a room slot in the grid-of-rooms layout.
+///|
+/// Tracks a room slot in the grid-of-rooms layout.
 priv struct RoomSlot {
-  gx : Int
-  gy : Int
-  mut room_type : Int
+  gx : Int32
+  gy : Int32
+  mut room_type : Int32
   // 0=normal, 1=start, 2=boss, 3=treasure, 4=shop
 }
 
-///| Phase 1: Random walk to place connected room slots on a grid.
+///|
+/// Phase 1: Random walk to place connected room slots on a grid.
 fn place_room_slots(
-  grid_cols : Int,
-  grid_rows : Int,
-  num_rooms : Int,
-  min_rooms : Int,
-  rng : @types.RNG
+  grid_cols : Int32,
+  grid_rows : Int32,
+  num_rooms : Int32,
+  min_rooms : Int32,
+  rng : @types.RNG,
 ) -> Array[RoomSlot] {
   let occupied : Array[Bool] = Array::make(grid_cols * grid_rows, false)
   let slots : Array[RoomSlot] = []
@@ -48,8 +50,8 @@ fn place_room_slots(
   let center_gy = grid_rows / 2
   // Place starting room at center
   occupied[center_gy * grid_cols + center_gx] = true
-  slots.push({ gx: center_gx, gy: center_gy, room_type: 1 })
-  let dirs : Array[(Int, Int)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+  slots.push({ gx: center_gx, gy: center_gy, room_type: 1, })
+  let dirs : Array[(Int32, Int32)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
   let target = num_rooms.max(min_rooms)
   // Random walk from existing rooms to add new ones
   for _ in 0..<(target * 20) {
@@ -65,7 +67,7 @@ fn place_room_slots(
     let nx = src.gx + dir.0
     let ny = src.gy + dir.1
     if nx >= 0 && nx < grid_cols && ny >= 0 && ny < grid_rows {
-      if not(occupied[ny * grid_cols + nx]) {
+      if !occupied[ny * grid_cols + nx] {
         // Count how many neighbors this new cell would have
         let mut neighbor_count = 0
         for d in dirs {
@@ -80,7 +82,7 @@ fn place_room_slots(
         // Only place if it has 1-2 neighbors to avoid overly dense clusters
         if neighbor_count <= 2 {
           occupied[ny * grid_cols + nx] = true
-          slots.push({ gx: nx, gy: ny, room_type: 0 })
+          slots.push({ gx: nx, gy: ny, room_type: 0, })
         }
       }
     }
@@ -88,18 +90,19 @@ fn place_room_slots(
   slots
 }
 
-///| Phase 2: Find dead-end rooms (rooms with exactly one neighbor).
+///|
+/// Phase 2: Find dead-end rooms (rooms with exactly one neighbor).
 fn find_dead_ends(
   slots : Array[RoomSlot],
-  grid_cols : Int,
-  grid_rows : Int
-) -> Array[Int] {
+  grid_cols : Int32,
+  grid_rows : Int32,
+) -> Array[Int32] {
   let occupied : Array[Bool] = Array::make(grid_cols * grid_rows, false)
   for slot in slots {
     occupied[slot.gy * grid_cols + slot.gx] = true
   }
-  let dirs : Array[(Int, Int)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
-  let dead_ends : Array[Int] = []
+  let dirs : Array[(Int32, Int32)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+  let dead_ends : Array[Int32] = []
   for i, slot in slots {
     // Skip the start room
     if slot.room_type == 1 {
@@ -122,12 +125,13 @@ fn find_dead_ends(
   dead_ends
 }
 
-///| Phase 3: Assign special room types to dead ends.
+///|
+/// Phase 3: Assign special room types to dead ends.
 fn assign_special_rooms(
   slots : Array[RoomSlot],
-  dead_ends : Array[Int],
-  max_dead_ends : Int,
-  rng : @types.RNG
+  dead_ends : Array[Int32],
+  max_dead_ends : Int32,
+  rng : @types.RNG,
 ) -> Unit {
   if dead_ends.length() == 0 {
     return
@@ -137,7 +141,7 @@ fn assign_special_rooms(
   rng.rand_shuffle(shuffled)
   let limit = max_dead_ends.min(shuffled.length())
   // Assign: boss(2), treasure(3), shop(4)
-  let special_types : Array[Int] = [2, 3, 4]
+  let special_types : Array[Int32] = [2, 3, 4]
   for i in 0..<limit {
     let slot_idx = shuffled[i]
     if i < special_types.length() {
@@ -146,12 +150,13 @@ fn assign_special_rooms(
   }
 }
 
-///| Phase 4: Render room slots to the grid with walls, floors, doors.
+///|
+/// Phase 4: Render room slots to the grid with walls, floors, doors.
 fn render_isaac_grid(
   slots : Array[RoomSlot],
-  grid_cols : Int,
-  grid_rows : Int,
-  config : IsaacConfig
+  grid_cols : Int32,
+  grid_rows : Int32,
+  config : IsaacConfig,
 ) -> (@types.Grid2D, Array[@types.Room]) {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Empty)
   let rooms : Array[@types.Room] = []
@@ -160,7 +165,7 @@ fn render_isaac_grid(
   for slot in slots {
     occupied[slot.gy * grid_cols + slot.gx] = true
   }
-  let dirs : Array[(Int, Int)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+  let dirs : Array[(Int32, Int32)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
   for i, slot in slots {
     let px = slot.gx * rs
     let py = slot.gy * rs
@@ -194,7 +199,7 @@ fn render_isaac_grid(
       w: rs - 2,
       h: rs - 2,
     }
-    rooms.push({ rect: room_rect, id: i })
+    rooms.push({ rect: room_rect, id: i, })
     // Place doors to adjacent rooms
     for d in dirs {
       let nx = slot.gx + d.0
@@ -228,10 +233,14 @@ pub fn generate(config : IsaacConfig, rng : @types.RNG) -> IsaacResult {
   let grid_cols = config.width / rs
   let grid_rows = config.height / rs
   let slots = place_room_slots(
-    grid_cols, grid_rows, config.num_rooms, config.min_rooms, rng,
+    grid_cols,
+    grid_rows,
+    config.num_rooms,
+    config.min_rooms,
+    rng,
   )
   let dead_ends = find_dead_ends(slots, grid_cols, grid_rows)
   assign_special_rooms(slots, dead_ends, config.max_dead_ends, rng)
   let (grid, rooms) = render_isaac_grid(slots, grid_cols, grid_rows, config)
-  { grid, rooms }
+  { grid, rooms, }
 }

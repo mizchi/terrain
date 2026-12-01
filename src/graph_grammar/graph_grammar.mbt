@@ -1,15 +1,15 @@
 ///|
 pub(all) struct GraphGrammarConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
-  num_locks : Int
-  room_size : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
+  num_locks : Int32
+  room_size : Int32
 }
 
 ///|
 pub fn GraphGrammarConfig::default() -> GraphGrammarConfig {
-  { width: 40, height: 20, num_rooms: 6, num_locks: 2, room_size: 4 }
+  { width: 40, height: 20, num_rooms: 6, num_locks: 2, room_size: 4, }
 }
 
 ///|
@@ -21,20 +21,20 @@ pub(all) struct GraphGrammarResult {
 
 ///|
 fn build_mission_graph(
-  num_rooms : Int,
-  num_locks : Int,
-  rng : @types.RNG
+  num_rooms : Int32,
+  num_locks : Int32,
+  rng : @types.RNG,
 ) -> Array[@types.GraphNode] {
   let nodes : Array[@types.GraphNode] = []
   // Start node
-  nodes.push({ id: 0, kind: @types.StartNode, children: [] })
+  nodes.push({ id: 0, kind: @types.StartNode, children: [], })
   // Room nodes
   for i in 1..<num_rooms {
-    nodes.push({ id: i, kind: @types.RoomNode, children: [] })
+    nodes.push({ id: i, kind: @types.RoomNode, children: [], })
   }
   // Goal node
   let goal_id = num_rooms
-  nodes.push({ id: goal_id, kind: @types.GoalNode, children: [] })
+  nodes.push({ id: goal_id, kind: @types.GoalNode, children: [], })
   // Linear chain with branches
   for i in 0..<num_rooms {
     let next = if i < num_rooms - 1 { i + 1 } else { goal_id }
@@ -48,11 +48,11 @@ fn build_mission_graph(
     }
     if rng.rand_bool(0.5) && i > 1 {
       // Turn this node into a lock
-      nodes[i] = { ..nodes[i], kind: @types.LockNode }
+      nodes[i] = { ..nodes[i], kind: @types.LockNode, }
       // Add key as branch from an earlier node
       let key_id = nodes.length()
       let key_parent = rng.rand_range(0, i)
-      nodes.push({ id: key_id, kind: @types.KeyNode, children: [] })
+      nodes.push({ id: key_id, kind: @types.KeyNode, children: [], })
       nodes[key_parent].children.push(key_id)
       locks_placed += 1
     }
@@ -63,10 +63,10 @@ fn build_mission_graph(
 ///|
 fn layout_rooms(
   graph : Array[@types.GraphNode],
-  width : Int,
-  height : Int,
-  room_size : Int,
-  rng : @types.RNG
+  width : Int32,
+  height : Int32,
+  room_size : Int32,
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
   let margin = 2
@@ -78,7 +78,7 @@ fn layout_rooms(
     for _ in 0..<50 {
       let x = rng.rand_range(margin, margin + usable_w)
       let y = rng.rand_range(margin, margin + usable_h)
-      let rect : @types.Rect = { x, y, w: room_size, h: room_size }
+      let rect : @types.Rect = { x, y, w: room_size, h: room_size, }
       let mut overlaps = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -92,8 +92,8 @@ fn layout_rooms(
           break
         }
       }
-      if not(overlaps) {
-        rooms.push({ rect, id: rooms.length() })
+      if !overlaps {
+        rooms.push({ rect, id: rooms.length(), })
         break
       }
     }
@@ -104,11 +104,17 @@ fn layout_rooms(
 ///|
 pub fn generate(
   config : GraphGrammarConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> GraphGrammarResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let graph = build_mission_graph(config.num_rooms, config.num_locks, rng)
-  let rooms = layout_rooms(graph, config.width, config.height, config.room_size, rng)
+  let rooms = layout_rooms(
+    graph,
+    config.width,
+    config.height,
+    config.room_size,
+    rng,
+  )
   // Carve rooms and place special tiles
   for i, room in rooms {
     grid.fill_rect(room.rect, @types.Floor)
@@ -130,7 +136,8 @@ pub fn generate(
         if child_id < rooms.length() {
           let to_center = rooms[child_id].rect.center()
           // Check if this connection should be a locked door
-          let tile = if child_id < graph.length() && graph[child_id].kind == @types.LockNode {
+          let tile = if child_id < graph.length() &&
+            graph[child_id].kind == @types.LockNode {
             @types.LockedDoor
           } else {
             @types.Corridor
@@ -140,7 +147,7 @@ pub fn generate(
       }
     }
   }
-  { grid, graph, rooms }
+  { grid, graph, rooms, }
 }
 
 ///|
@@ -148,9 +155,9 @@ fn carve_corridor_with_door(
   grid : @types.Grid2D,
   from : @types.Point,
   to : @types.Point,
-  door_tile : @types.Tile
+  door_tile : @types.Tile,
 ) -> Unit {
-  let mid : @types.Point = { x: to.x, y: from.y }
+  let mid : @types.Point = { x: to.x, y: from.y, }
   grid.carve_line(from, mid, @types.Corridor)
   grid.carve_line(mid, to, @types.Corridor)
   // Place door tile at connection point

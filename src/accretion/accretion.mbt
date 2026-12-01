@@ -1,12 +1,12 @@
 ///|
 pub(all) struct AccretionConfig {
-  width : Int
-  height : Int
-  max_rooms : Int
-  room_min_size : Int
-  room_max_size : Int
-  max_attempts_per_room : Int
-  first_room_size : Int
+  width : Int32
+  height : Int32
+  max_rooms : Int32
+  room_min_size : Int32
+  room_max_size : Int32
+  max_attempts_per_room : Int32
+  first_room_size : Int32
 }
 
 ///|
@@ -42,7 +42,7 @@ pub fn generate(config : AccretionConfig, rng : @types.RNG) -> AccretionResult {
     h: fh,
   }
   grid.fill_rect(first_rect, @types.Floor)
-  rooms.push({ rect: first_rect, id: 0 })
+  rooms.push({ rect: first_rect, id: 0, })
   // Accrete rooms one by one
   for room_id in 1..<config.max_rooms {
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -69,7 +69,7 @@ pub fn generate(config : AccretionConfig, rng : @types.RNG) -> AccretionResult {
           } else {
             wy - rh / 2
           }
-          let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+          let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
           // Check bounds
           if rect.x < 1 ||
             rect.y < 1 ||
@@ -78,20 +78,20 @@ pub fn generate(config : AccretionConfig, rng : @types.RNG) -> AccretionResult {
             continue
           }
           // Check if area is all wall (no overlap with existing rooms)
-          if not(area_is_all_wall(grid, rect)) {
+          if !area_is_all_wall(grid, rect) {
             continue
           }
           // Place the room
           grid.fill_rect(rect, @types.Floor)
           // Place door at wall cell
           grid.set(wx, wy, @types.Door)
-          rooms.push({ rect, id: room_id })
+          rooms.push({ rect, id: room_id, })
           placed = true
           break
         }
       }
     }
-    if not(placed) {
+    if !placed {
       break
     }
   }
@@ -104,17 +104,17 @@ pub fn generate(config : AccretionConfig, rng : @types.RNG) -> AccretionResult {
     let gc = rooms[rooms.length() - 1].rect.center()
     grid.set(gc.x, gc.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn find_random_attachment_wall(
   grid : @types.Grid2D,
   config : AccretionConfig,
-  rng : @types.RNG
-) -> (Int, Int, Int, Int)? {
+  rng : @types.RNG,
+) -> (Int32, Int32, Int32, Int32)? {
   // Try random positions to find wall adjacent to floor
-  let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+  let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
   for _ in 0..<50 {
     let x = rng.rand_range(1, config.width - 1)
     let y = rng.rand_range(1, config.height - 1)
@@ -142,7 +142,7 @@ fn area_is_all_wall(grid : @types.Grid2D, rect : @types.Rect) -> Bool {
   // Check the rect plus 1-cell padding is all wall
   for y in (rect.y - 1)..<(rect.y + rect.h + 1) {
     for x in (rect.x - 1)..<(rect.x + rect.w + 1) {
-      if not(grid.in_bounds(x, y)) {
+      if !grid.in_bounds(x, y) {
         return false
       }
       if grid.get(x, y) != @types.Wall {

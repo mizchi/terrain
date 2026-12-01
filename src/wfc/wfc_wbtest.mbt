@@ -1,6 +1,6 @@
 ///|
 test "wfc small grid" {
-  let config : WfcConfig = { width: 12, height: 8, max_retries: 10 }
+  let config : WfcConfig = { width: 12, height: 8, max_retries: 10, }
   let rng = @types.make_rng(42U)
   let result = generate(config, rng)
   inspect(

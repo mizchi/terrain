@@ -1,14 +1,23 @@
 ///|
-fn run_algorithm(name : String, grid : @types.Grid2D, room_count : Int) -> Unit {
+fn run_algorithm(
+  name : String,
+  grid : @types.Grid2D,
+  room_count : Int32,
+) -> Unit {
   println("=== " + name + " ===")
   println(grid.to_ascii())
   let metrics = @types.compute_metrics(grid, room_count)
   println(
-    "  open_ratio: " + metrics.open_ratio.to_string() +
-    "  rooms: " + metrics.room_count.to_string() +
-    "  connected: " + metrics.connectivity.to_string() +
-    "  largest: " + metrics.largest_component.to_string() +
-    "  dead_ends: " + metrics.dead_end_count.to_string(),
+    "  open_ratio: " +
+    metrics.open_ratio.to_string() +
+    "  rooms: " +
+    metrics.room_count.to_string() +
+    "  connected: " +
+    metrics.connectivity.to_string() +
+    "  largest: " +
+    metrics.largest_component.to_string() +
+    "  dead_ends: " +
+    metrics.dead_end_count.to_string(),
   )
   println("")
 }
@@ -16,7 +25,9 @@ fn run_algorithm(name : String, grid : @types.Grid2D, room_count : Int) -> Unit 
 ///|
 fn main {
   let seed = 42U
-  println("terrain - dungeon generation algorithms (seed=" + seed.to_string() + ")")
+  println(
+    "terrain - dungeon generation algorithms (seed=" + seed.to_string() + ")",
+  )
   println("")
   // 1. Drunkard's Walk
   let rng = @types.make_rng(seed)
@@ -36,7 +47,10 @@ fn main {
   run_algorithm("Poisson Disk", ps.grid, ps.rooms.length())
   // 5. Graph Grammar
   let rng = @types.make_rng(seed)
-  let gg = @graph_grammar.generate(@graph_grammar.GraphGrammarConfig::default(), rng)
+  let gg = @graph_grammar.generate(
+    @graph_grammar.GraphGrammarConfig::default(),
+    rng,
+  )
   run_algorithm("Graph Grammar", gg.grid, gg.rooms.length())
   // 6. WFC
   let rng = @types.make_rng(seed)
@@ -52,7 +66,10 @@ fn main {
   run_algorithm("Spelunky", spelunky.grid, spelunky.rooms.length())
   // 9. Arena Chain
   let rng = @types.make_rng(seed)
-  let arena = @arena_chain.generate(@arena_chain.ArenaChainConfig::default(), rng)
+  let arena = @arena_chain.generate(
+    @arena_chain.ArenaChainConfig::default(),
+    rng,
+  )
   run_algorithm("Arena Chain", arena.grid, arena.rooms.length())
   // 10. Voronoi Region
   let rng = @types.make_rng(seed)
@@ -163,7 +180,10 @@ fn main {
   run_algorithm("Prefab Assembly", pf.grid, pf.rooms.length())
   // 33. Growing Tree
   let rng = @types.make_rng(seed)
-  let gt = @growing_tree.generate(@growing_tree.GrowingTreeConfig::default(), rng)
+  let gt = @growing_tree.generate(
+    @growing_tree.GrowingTreeConfig::default(),
+    rng,
+  )
   run_algorithm("Growing Tree", gt.grid, gt.rooms.length())
   // 34. Wilson's
   let rng = @types.make_rng(seed)
@@ -171,11 +191,17 @@ fn main {
   run_algorithm("Wilson's", wl.grid, wl.rooms.length())
   // 35. Aldous-Broder
   let rng = @types.make_rng(seed)
-  let ab = @aldous_broder.generate(@aldous_broder.AldousBroderConfig::default(), rng)
+  let ab = @aldous_broder.generate(
+    @aldous_broder.AldousBroderConfig::default(),
+    rng,
+  )
   run_algorithm("Aldous-Broder", ab.grid, ab.rooms.length())
   // 36. Hunt and Kill
   let rng = @types.make_rng(seed)
-  let hk = @hunt_and_kill.generate(@hunt_and_kill.HuntAndKillConfig::default(), rng)
+  let hk = @hunt_and_kill.generate(
+    @hunt_and_kill.HuntAndKillConfig::default(),
+    rng,
+  )
   run_algorithm("Hunt and Kill", hk.grid, hk.rooms.length())
   // 37. Erosion
   let rng = @types.make_rng(seed)
@@ -183,7 +209,10 @@ fn main {
   run_algorithm("Erosion", er.grid, er.rivers)
   // 38. Midpoint Displacement
   let rng = @types.make_rng(seed)
-  let md = @midpoint_displacement.generate(@midpoint_displacement.MidpointDisplacementConfig::default(), rng)
+  let md = @midpoint_displacement.generate(
+    @midpoint_displacement.MidpointDisplacementConfig::default(),
+    rng,
+  )
   run_algorithm("Midpoint Displacement", md.grid, md.open_cells)
   // 39. Island/Archipelago
   let rng = @types.make_rng(seed)
@@ -191,19 +220,31 @@ fn main {
   run_algorithm("Island/Archipelago", is_.grid, is_.rooms.length())
   // 40. Cyclic Dungeon
   let rng = @types.make_rng(seed)
-  let cd = @cyclic_dungeon.generate(@cyclic_dungeon.CyclicDungeonConfig::default(), rng)
+  let cd = @cyclic_dungeon.generate(
+    @cyclic_dungeon.CyclicDungeonConfig::default(),
+    rng,
+  )
   run_algorithm("Cyclic Dungeon", cd.grid, cd.rooms.length())
   // 41. Metroidvania
   let rng = @types.make_rng(seed)
-  let mv = @metroidvania.generate(@metroidvania.MetroidvaniaConfig::default(), rng)
+  let mv = @metroidvania.generate(
+    @metroidvania.MetroidvaniaConfig::default(),
+    rng,
+  )
   run_algorithm("Metroidvania", mv.grid, mv.rooms.length())
   // 42. Mission Graph
   let rng = @types.make_rng(seed)
-  let mg = @mission_graph.generate(@mission_graph.MissionGraphConfig::default(), rng)
+  let mg = @mission_graph.generate(
+    @mission_graph.MissionGraphConfig::default(),
+    rng,
+  )
   run_algorithm("Mission Graph", mg.grid, mg.rooms.length())
   // 43. Herringbone Wang Tiles
   let rng = @types.make_rng(seed)
-  let hb2 = @herringbone.generate(@herringbone.HerringboneConfig::default(), rng)
+  let hb2 = @herringbone.generate(
+    @herringbone.HerringboneConfig::default(),
+    rng,
+  )
   run_algorithm("Herringbone Wang Tiles", hb2.grid, hb2.rooms.length())
   // 44. L-System
   let rng = @types.make_rng(seed)
@@ -211,7 +252,10 @@ fn main {
   run_algorithm("L-System", ls.grid, ls.rooms.length())
   // 45. Marching Squares
   let rng = @types.make_rng(seed)
-  let ms = @marching_squares.generate(@marching_squares.MarchingSquaresConfig::default(), rng)
+  let ms = @marching_squares.generate(
+    @marching_squares.MarchingSquaresConfig::default(),
+    rng,
+  )
   run_algorithm("Marching Squares", ms.grid, ms.open_cells)
   // 46. Ant Colony
   let rng = @types.make_rng(seed)
@@ -223,7 +267,10 @@ fn main {
   run_algorithm("Percolation", pc.grid, pc.open_cells)
   // 48. Gravity Collapse
   let rng = @types.make_rng(seed)
-  let gc = @gravity_collapse.generate(@gravity_collapse.GravityCollapseConfig::default(), rng)
+  let gc = @gravity_collapse.generate(
+    @gravity_collapse.GravityCollapseConfig::default(),
+    rng,
+  )
   run_algorithm("Gravity Collapse", gc.grid, gc.rooms.length())
   // 49. Sierpinski Dungeon
   let rng = @types.make_rng(seed)
@@ -275,7 +322,10 @@ fn main {
   run_algorithm("Domain Warping", dw.grid, dw.open_cells)
   // 61. Reaction-Diffusion
   let rng = @types.make_rng(seed)
-  let rd2 = @reaction_diffusion.generate(@reaction_diffusion.ReactionDiffusionConfig::default(), rng)
+  let rd2 = @reaction_diffusion.generate(
+    @reaction_diffusion.ReactionDiffusionConfig::default(),
+    rng,
+  )
   run_algorithm("Reaction-Diffusion", rd2.grid, rd2.open_cells)
   // 62. River/Watershed
   let rng = @types.make_rng(seed)
@@ -332,12 +382,18 @@ fn main {
   run_algorithm("Hex Spiral", hs.grid.to_grid2d(2), hs.rooms.length())
   // 75. Hex Territory
   let rng = @types.make_rng(seed)
-  let ht = @hex_territory.generate(@hex_territory.HexTerritoryConfig::default(), rng)
+  let ht = @hex_territory.generate(
+    @hex_territory.HexTerritoryConfig::default(),
+    rng,
+  )
   run_algorithm("Hex Territory", ht.grid.to_grid2d(2), ht.rooms.length())
   // === 3D ===
   // 76. Multi-Floor BSP
   let rng = @types.make_rng(seed)
-  let mb = @multifloor_bsp.generate(@multifloor_bsp.MultifloorBspConfig::default(), rng)
+  let mb = @multifloor_bsp.generate(
+    @multifloor_bsp.MultifloorBspConfig::default(),
+    rng,
+  )
   run_algorithm("Multi-Floor BSP", mb.grid.get_layer(0), mb.rooms.length())
   // 77. 3D Drunkard
   let rng = @types.make_rng(seed)
@@ -349,11 +405,17 @@ fn main {
   run_algorithm("3D CA", c3.grid.get_layer(0), c3.open_cells)
   // 79. Vertical Shaft
   let rng = @types.make_rng(seed)
-  let vs = @vertical_shaft.generate(@vertical_shaft.VerticalShaftConfig::default(), rng)
+  let vs = @vertical_shaft.generate(
+    @vertical_shaft.VerticalShaftConfig::default(),
+    rng,
+  )
   run_algorithm("Vertical Shaft", vs.grid.get_layer(0), vs.rooms.length())
   // 80. Layered Caves
   let rng = @types.make_rng(seed)
-  let lc = @layered_caves.generate(@layered_caves.LayeredCavesConfig::default(), rng)
+  let lc = @layered_caves.generate(
+    @layered_caves.LayeredCavesConfig::default(),
+    rng,
+  )
   run_algorithm("Layered Caves", lc.grid.get_layer(0), lc.open_cells)
   // 81. 3D Maze
   let rng = @types.make_rng(seed)
@@ -366,11 +428,17 @@ fn main {
   run_algorithm("Isometric City", ic.grid.to_grid2d(), ic.rooms.length())
   // 83. Cliff Dungeon
   let rng = @types.make_rng(seed)
-  let cld = @cliff_dungeon.generate(@cliff_dungeon.CliffDungeonConfig::default(), rng)
+  let cld = @cliff_dungeon.generate(
+    @cliff_dungeon.CliffDungeonConfig::default(),
+    rng,
+  )
   run_algorithm("Cliff Dungeon", cld.grid.to_grid2d(), cld.rooms.length())
   // 84. Layered Plateau
   let rng = @types.make_rng(seed)
-  let lp = @layered_plateau.generate(@layered_plateau.LayeredPlateauConfig::default(), rng)
+  let lp = @layered_plateau.generate(
+    @layered_plateau.LayeredPlateauConfig::default(),
+    rng,
+  )
   run_algorithm("Layered Plateau", lp.grid.to_grid2d(), lp.rooms.length())
   // 85. Castle Generator
   let rng = @types.make_rng(seed)
@@ -378,11 +446,17 @@ fn main {
   run_algorithm("Castle Generator", cg.grid.to_grid2d(), cg.rooms.length())
   // 86. Terraced Mines
   let rng = @types.make_rng(seed)
-  let tm = @terraced_mines.generate(@terraced_mines.TerracedMinesConfig::default(), rng)
+  let tm = @terraced_mines.generate(
+    @terraced_mines.TerracedMinesConfig::default(),
+    rng,
+  )
   run_algorithm("Terraced Mines", tm.grid.to_grid2d(), tm.rooms.length())
   // 87. Floating Islands
   let rng = @types.make_rng(seed)
-  let fi = @floating_islands.generate(@floating_islands.FloatingIslandsConfig::default(), rng)
+  let fi = @floating_islands.generate(
+    @floating_islands.FloatingIslandsConfig::default(),
+    rng,
+  )
   run_algorithm("Floating Islands", fi.grid.to_grid2d(), fi.rooms.length())
   // 88. Ziggurat Temple
   let rng = @types.make_rng(seed)
@@ -398,15 +472,24 @@ fn main {
   run_algorithm("Harbor Town", ht2.grid.to_grid2d(), ht2.rooms.length())
   // 91. Tower Dungeon
   let rng = @types.make_rng(seed)
-  let td = @tower_dungeon.generate(@tower_dungeon.TowerDungeonConfig::default(), rng)
+  let td = @tower_dungeon.generate(
+    @tower_dungeon.TowerDungeonConfig::default(),
+    rng,
+  )
   run_algorithm("Tower Dungeon", td.grid.to_grid2d(), td.rooms.length())
   // 92. Volcanic Crater
   let rng = @types.make_rng(seed)
-  let vc = @volcanic_crater.generate(@volcanic_crater.VolcanicCraterConfig::default(), rng)
+  let vc = @volcanic_crater.generate(
+    @volcanic_crater.VolcanicCraterConfig::default(),
+    rng,
+  )
   run_algorithm("Volcanic Crater", vc.grid.to_grid2d(), vc.rooms.length())
   // 93. Amphitheater
   let rng = @types.make_rng(seed)
-  let am = @amphitheater.generate(@amphitheater.AmphitheaterConfig::default(), rng)
+  let am = @amphitheater.generate(
+    @amphitheater.AmphitheaterConfig::default(),
+    rng,
+  )
   run_algorithm("Amphitheater", am.grid.to_grid2d(), am.rooms.length())
   // === Biome ===
   // 94. Continent
@@ -419,7 +502,10 @@ fn main {
   run_algorithm("Ecosystem", eco.grid, eco.rooms.length())
   // 96. Seasonal Forest
   let rng = @types.make_rng(seed)
-  let sf = @seasonal_forest.generate(@seasonal_forest.SeasonalForestConfig::default(), rng)
+  let sf = @seasonal_forest.generate(
+    @seasonal_forest.SeasonalForestConfig::default(),
+    rng,
+  )
   run_algorithm("Seasonal Forest", sf.grid, sf.rooms.length())
   // 97. Swamp
   let rng = @types.make_rng(seed)
@@ -427,7 +513,10 @@ fn main {
   run_algorithm("Swamp", swp.grid, swp.rooms.length())
   // 98. Desert Oasis
   let rng = @types.make_rng(seed)
-  let doa = @desert_oasis.generate(@desert_oasis.DesertOasisConfig::default(), rng)
+  let doa = @desert_oasis.generate(
+    @desert_oasis.DesertOasisConfig::default(),
+    rng,
+  )
   run_algorithm("Desert Oasis", doa.grid, doa.rooms.length())
   // 99. Tundra
   let rng = @types.make_rng(seed)
@@ -448,24 +537,39 @@ fn main {
   run_algorithm("Teleporter Maze", tel.grid, tel.rooms.length())
   // 103. Lock Cascade
   let rng = @types.make_rng(seed)
-  let lck = @lock_cascade.generate(@lock_cascade.LockCascadeConfig::default(), rng)
+  let lck = @lock_cascade.generate(
+    @lock_cascade.LockCascadeConfig::default(),
+    rng,
+  )
   run_algorithm("Lock Cascade", lck.grid, lck.rooms.length())
   // 104. Gravity Puzzle
   let rng = @types.make_rng(seed)
-  let gpz = @gravity_puzzle.generate(@gravity_puzzle.GravityPuzzleConfig::default(), rng)
+  let gpz = @gravity_puzzle.generate(
+    @gravity_puzzle.GravityPuzzleConfig::default(),
+    rng,
+  )
   run_algorithm("Gravity Puzzle", gpz.grid, gpz.rooms.length())
   // 105. Mirror Dungeon
   let rng = @types.make_rng(seed)
-  let mir = @mirror_dungeon.generate(@mirror_dungeon.MirrorDungeonConfig::default(), rng)
+  let mir = @mirror_dungeon.generate(
+    @mirror_dungeon.MirrorDungeonConfig::default(),
+    rng,
+  )
   run_algorithm("Mirror Dungeon", mir.grid, mir.rooms.length())
   // === Hex Add ===
   // 106. Hex River Delta
   let rng = @types.make_rng(seed)
-  let hrd = @hex_river_delta.generate(@hex_river_delta.HexRiverDeltaConfig::default(), rng)
+  let hrd = @hex_river_delta.generate(
+    @hex_river_delta.HexRiverDeltaConfig::default(),
+    rng,
+  )
   run_algorithm("Hex River Delta", hrd.grid.to_grid2d(2), hrd.rooms.length())
   // 107. Hex Fortress
   let rng = @types.make_rng(seed)
-  let hft = @hex_fortress.generate(@hex_fortress.HexFortressConfig::default(), rng)
+  let hft = @hex_fortress.generate(
+    @hex_fortress.HexFortressConfig::default(),
+    rng,
+  )
   run_algorithm("Hex Fortress", hft.grid.to_grid2d(2), hft.rooms.length())
   // 108. Hex Biome
   let rng = @types.make_rng(seed)
@@ -473,12 +577,18 @@ fn main {
   run_algorithm("Hex Biome", hbi.grid.to_grid2d(2), hbi.rooms.length())
   // 109. Hex Snowflake
   let rng = @types.make_rng(seed)
-  let hsf = @hex_snowflake.generate(@hex_snowflake.HexSnowflakeConfig::default(), rng)
+  let hsf = @hex_snowflake.generate(
+    @hex_snowflake.HexSnowflakeConfig::default(),
+    rng,
+  )
   run_algorithm("Hex Snowflake", hsf.grid.to_grid2d(2), hsf.rooms.length())
   // === 3D Add ===
   // 110. Underwater Base
   let rng = @types.make_rng(seed)
-  let ub = @underwater_base.generate(@underwater_base.UnderwaterBaseConfig::default(), rng)
+  let ub = @underwater_base.generate(
+    @underwater_base.UnderwaterBaseConfig::default(),
+    rng,
+  )
   run_algorithm("Underwater Base", ub.grid.get_layer(0), ub.rooms.length())
   // 111. Tree Roots
   let rng = @types.make_rng(seed)
@@ -490,7 +600,10 @@ fn main {
   run_algorithm("Ant Nest 3D", an.grid.get_layer(0), an.rooms.length())
   // 113. Space Station
   let rng = @types.make_rng(seed)
-  let ss = @space_station.generate(@space_station.SpaceStationConfig::default(), rng)
+  let ss = @space_station.generate(
+    @space_station.SpaceStationConfig::default(),
+    rng,
+  )
   run_algorithm("Space Station", ss.grid.get_layer(0), ss.rooms.length())
   // === Quarter View Add ===
   // 114. Aqueduct

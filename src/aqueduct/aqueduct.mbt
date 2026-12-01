@@ -1,15 +1,21 @@
 ///|
 pub(all) struct AqueductConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_arches : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_arches : Int32
   terrain_roughness : Double
 }
 
 ///|
 pub fn AqueductConfig::default() -> AqueductConfig {
-  { width: 60, height: 30, max_height: 8, num_arches: 6, terrain_roughness: 0.3 }
+  {
+    width: 60,
+    height: 30,
+    max_height: 8,
+    num_arches: 6,
+    terrain_roughness: 0.3,
+  }
 }
 
 ///|
@@ -37,7 +43,10 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
     } else {
       0
     }
-    terrain[x] = (base + noise.to_double()).to_int().max(1).min(config.max_height - 1)
+    terrain[x] = (base + noise.to_double())
+      .to_int()
+      .max(1)
+      .min(config.max_height - 1)
   }
   // Smooth terrain
   for _pass in 0..<2 {
@@ -65,8 +74,8 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
   let channel_y = 2 // Near top of map in grid coords
   // Calculate arch positions evenly spaced
   let arch_spacing = w / (config.num_arches + 1)
-  let arch_positions : Array[Int] = []
-  for i in 1..=(config.num_arches) {
+  let arch_positions : Array[Int32] = []
+  for i in 1..<=config.num_arches {
     let arch_x = i * arch_spacing
     if arch_x > 1 && arch_x < w - 2 {
       arch_positions.push(arch_x)
@@ -80,7 +89,7 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
     // Build arch column (Wall from ground to channel)
     let arch_width = 3
     let half_w = arch_width / 2
-    for dx in -half_w..=half_w {
+    for dx in -half_w..<=half_w {
       let px = arch_x + dx
       if px >= 0 && px < w {
         for y = ground_y; y >= channel_y; y = y - 1 {
@@ -109,10 +118,12 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
     if left_sx >= 0 {
       let sy = ground_y - struct_h_dim + 1
       if sy >= 0 && sy < h {
-        for sy2 in sy..=ground_y {
+        for sy2 in sy..<=ground_y {
           for sx2 in left_sx..<(left_sx + struct_w) {
             if sx2 >= 0 && sx2 < w && sy2 >= 0 && sy2 < h {
-              let tile = if sy2 == sy || sy2 == ground_y || sx2 == left_sx ||
+              let tile = if sy2 == sy ||
+                sy2 == ground_y ||
+                sx2 == left_sx ||
                 sx2 == left_sx + struct_w - 1 {
                 @types.Wall
               } else {
@@ -124,12 +135,10 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
             }
           }
         }
-        rooms.push(
-          {
-            rect: { x: left_sx, y: sy, w: struct_w, h: struct_h_dim },
-            id: room_id,
-          },
-        )
+        rooms.push({
+          rect: { x: left_sx, y: sy, w: struct_w, h: struct_h_dim, },
+          id: room_id,
+        })
         room_id += 1
       }
     }
@@ -138,10 +147,12 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
     if right_sx + struct_w <= w {
       let sy = ground_y - struct_h_dim + 1
       if sy >= 0 && sy < h {
-        for sy2 in sy..=ground_y {
+        for sy2 in sy..<=ground_y {
           for sx2 in right_sx..<(right_sx + struct_w) {
             if sx2 >= 0 && sx2 < w && sy2 >= 0 && sy2 < h {
-              let tile = if sy2 == sy || sy2 == ground_y || sx2 == right_sx ||
+              let tile = if sy2 == sy ||
+                sy2 == ground_y ||
+                sx2 == right_sx ||
                 sx2 == right_sx + struct_w - 1 {
                 @types.Wall
               } else {
@@ -153,12 +164,10 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
             }
           }
         }
-        rooms.push(
-          {
-            rect: { x: right_sx, y: sy, w: struct_w, h: struct_h_dim },
-            id: room_id,
-          },
-        )
+        rooms.push({
+          rect: { x: right_sx, y: sy, w: struct_w, h: struct_h_dim, },
+          id: room_id,
+        })
         room_id += 1
       }
     }
@@ -203,5 +212,5 @@ pub fn generate(config : AqueductConfig, rng : @types.RNG) -> AqueductResult {
     grid.set(goal_x, goal_y, @types.Goal)
     grid.set_height(goal_x, goal_y, terrain[goal_x])
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

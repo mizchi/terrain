@@ -1,15 +1,15 @@
 ///|
 pub(all) struct SpaceColonizationConfig {
-  width : Int
-  height : Int
-  num_attractors : Int
-  kill_distance : Int
-  influence_distance : Int
-  step_size : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  num_attractors : Int32
+  kill_distance : Int32
+  influence_distance : Int32
+  step_size : Int32
+  corridor_width : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -37,7 +37,7 @@ pub(all) struct SpaceColonizationResult {
 ///|
 pub fn generate(
   config : SpaceColonizationConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> SpaceColonizationResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   // Place random attractor points
@@ -46,29 +46,28 @@ pub fn generate(
   for _ in 0..<config.num_attractors {
     let x = rng.rand_range(2, config.width - 2)
     let y = rng.rand_range(2, config.height - 2)
-    attractors.push({ x, y })
+    attractors.push({ x, y, })
   }
   // Start with a single node at center
   let nodes : Array[@types.Point] = [
-    { x: config.width / 2, y: config.height / 2 },
+    { x: config.width / 2, y: config.height / 2, },
   ]
   grid.set(config.width / 2, config.height / 2, @types.Corridor)
   // Iterate
   let max_iter = 200
   for _ in 0..<max_iter {
     // For each node, find direction from influencing attractors
-    let directions : Array[(Int, Int)] = []
+    let directions : Array[(Int32, Int32)] = []
     let has_influence : Array[Bool] = []
     for node in nodes {
       let mut dx = 0
       let mut dy = 0
       let mut count = 0
       for j in 0..<attractors.length() {
-        if not(alive[j]) {
+        if !alive[j] {
           continue
         }
-        let dist = abs(node.x - attractors[j].x) +
-          abs(node.y - attractors[j].y)
+        let dist = abs(node.x - attractors[j].x) + abs(node.y - attractors[j].y)
         if dist <= config.influence_distance {
           let adx = attractors[j].x - node.x
           let ady = attractors[j].y - node.y
@@ -92,7 +91,7 @@ pub fn generate(
     let mut grew = false
     let new_nodes : Array[@types.Point] = []
     for i in 0..<nodes.length() {
-      if not(has_influence[i]) {
+      if !has_influence[i] {
         continue
       }
       let dir = directions[i]
@@ -112,8 +111,8 @@ pub fn generate(
         grid.get(nx, ny) == @types.Wall {
         grid.set(nx, ny, @types.Corridor)
         // Also carve path from parent to new node
-        carve_path(grid, nodes[i], { x: nx, y: ny })
-        new_nodes.push({ x: nx, y: ny })
+        carve_path(grid, nodes[i], { x: nx, y: ny, })
+        new_nodes.push({ x: nx, y: ny, })
         grew = true
       }
     }
@@ -122,19 +121,18 @@ pub fn generate(
     }
     // Kill attractors too close to any node
     for j in 0..<attractors.length() {
-      if not(alive[j]) {
+      if !alive[j] {
         continue
       }
       for node in nodes {
-        let dist = abs(node.x - attractors[j].x) +
-          abs(node.y - attractors[j].y)
+        let dist = abs(node.x - attractors[j].x) + abs(node.y - attractors[j].y)
         if dist <= config.kill_distance {
           alive[j] = false
           break
         }
       }
     }
-    if not(grew) {
+    if !grew {
       break
     }
   }
@@ -142,16 +140,18 @@ pub fn generate(
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for node in nodes {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rx = node.x - rw / 2
     let ry = node.y - rh / 2
-    if rx > 0 && ry > 0 && rx + rw < config.width - 1 && ry + rh < config.height -
-    1 {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    if rx > 0 &&
+      ry > 0 &&
+      rx + rw < config.width - 1 &&
+      ry + rh < config.height - 1 {
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         if rect.intersects(r.rect) {
@@ -159,9 +159,9 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -184,19 +184,23 @@ pub fn generate(
       grid.set(nodes[goal_idx].x, nodes[goal_idx].y, @types.Goal)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
 fn carve_path(
   grid : @types.Grid2D,
   from : @types.Point,
-  to : @types.Point
+  to : @types.Point,
 ) -> Unit {
   let mut x = from.x
   let mut y = from.y
@@ -215,7 +219,7 @@ fn carve_path(
 ///|
 fn ensure_connectivity(
   grid : @types.Grid2D,
-  config : SpaceColonizationConfig
+  config : SpaceColonizationConfig,
 ) -> Unit {
   let visited = Array::make(config.width * config.height, false)
   let components : Array[Array[@types.Point]] = []
@@ -223,7 +227,7 @@ fn ensure_connectivity(
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
       let t = grid.get(x, y)
-      if not(visited[idx]) &&
+      if !visited[idx] &&
         (t == @types.Floor || t == @types.Corridor || t == @types.Door) {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {

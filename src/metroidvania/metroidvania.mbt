@@ -1,12 +1,12 @@
 ///|
 pub(all) struct MetroidvaniaConfig {
-  width : Int
-  height : Int
-  num_zones : Int
-  rooms_per_zone : Int
+  width : Int32
+  height : Int32
+  num_zones : Int32
+  rooms_per_zone : Int32
   gate_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -29,13 +29,15 @@ pub(all) struct MetroidvaniaResult {
   edges : Array[@types.Edge]
 }
 
-///| Represents a zone as a rectangular region of the grid.
+///|
+/// Represents a zone as a rectangular region of the grid.
 priv struct Zone {
   bounds : @types.Rect
-  room_ids : Array[Int]
+  room_ids : Array[Int32]
 }
 
-///| Phase 1: Divide the grid into zones (horizontal strips).
+///|
+/// Phase 1: Divide the grid into zones (horizontal strips).
 fn create_zones(config : MetroidvaniaConfig) -> Array[Zone] {
   let zones : Array[Zone] = []
   let zone_height = config.height / config.num_zones
@@ -47,19 +49,17 @@ fn create_zones(config : MetroidvaniaConfig) -> Array[Zone] {
       zone_height
     }
     ignore(i)
-    zones.push({
-      bounds: { x: 0, y, w: config.width, h },
-      room_ids: [],
-    })
+    zones.push({ bounds: { x: 0, y, w: config.width, h, }, room_ids: [], })
   }
   zones
 }
 
-///| Phase 2: Place rooms within each zone, avoiding overlap.
+///|
+/// Phase 2: Place rooms within each zone, avoiding overlap.
 fn place_zone_rooms(
   zones : Array[Zone],
   config : MetroidvaniaConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let all_rooms : Array[@types.Room] = []
   let margin = 2
@@ -77,7 +77,7 @@ fn place_zone_rooms(
         let max_y = (zone_y_max - rh).max(zone_y_min)
         let x = rng.rand_range(zone_x_min, max_x + 1)
         let y = rng.rand_range(zone_y_min, max_y + 1)
-        let rect : @types.Rect = { x, y, w: rw, h: rh }
+        let rect : @types.Rect = { x, y, w: rw, h: rh, }
         // Check overlap with all existing rooms
         let mut overlaps = false
         for existing in all_rooms {
@@ -92,20 +92,26 @@ fn place_zone_rooms(
             break
           }
         }
-        if not(overlaps) {
+        if !overlaps {
           let room_id = all_rooms.length()
-          all_rooms.push({ rect, id: room_id })
+          all_rooms.push({ rect, id: room_id, })
           zone.room_ids.push(room_id)
           placed = true
           break
         }
       }
-      if not(placed) {
+      if !placed {
         // Fallback placement
-        let x = rng.rand_range(zone_x_min, (zone_x_max - rw).max(zone_x_min) + 1)
-        let y = rng.rand_range(zone_y_min, (zone_y_max - rh).max(zone_y_min) + 1)
+        let x = rng.rand_range(
+          zone_x_min,
+          (zone_x_max - rw).max(zone_x_min) + 1,
+        )
+        let y = rng.rand_range(
+          zone_y_min,
+          (zone_y_max - rh).max(zone_y_min) + 1,
+        )
         let room_id = all_rooms.length()
-        all_rooms.push({ rect: { x, y, w: rw, h: rh }, id: room_id })
+        all_rooms.push({ rect: { x, y, w: rw, h: rh, }, id: room_id, })
         zone.room_ids.push(room_id)
       }
     }
@@ -113,13 +119,14 @@ fn place_zone_rooms(
   all_rooms
 }
 
-///| Phase 3: Connect rooms within zones and between zones. Returns edges and
+///|
+/// Phase 3: Connect rooms within zones and between zones. Returns edges and
 /// a set of locked edge indices.
 fn connect_zones(
   zones : Array[Zone],
   rooms : Array[@types.Room],
   config : MetroidvaniaConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> (Array[@types.Edge], Array[Bool]) {
   let edges : Array[@types.Edge] = []
   let is_locked : Array[Bool] = []
@@ -129,14 +136,14 @@ fn connect_zones(
       continue
     }
     for i in 0..<(zone.room_ids.length() - 1) {
-      edges.push({ from: zone.room_ids[i], to: zone.room_ids[i + 1] })
+      edges.push({ from: zone.room_ids[i], to: zone.room_ids[i + 1], })
       is_locked.push(false)
     }
     // Add one extra connection for variety (last to first in zone)
     if zone.room_ids.length() >= 3 && rng.rand_bool(0.4) {
       let a = zone.room_ids[0]
       let b = zone.room_ids[zone.room_ids.length() - 1]
-      edges.push({ from: a, to: b })
+      edges.push({ from: a, to: b, })
       is_locked.push(false)
     }
   }
@@ -169,7 +176,7 @@ fn connect_zones(
         best_b = rid
       }
     }
-    edges.push({ from: best_a, to: best_b })
+    edges.push({ from: best_a, to: best_b, })
     // Gate between zones with gate_chance probability
     let locked = rng.rand_bool(config.gate_chance)
     is_locked.push(locked)
@@ -177,13 +184,14 @@ fn connect_zones(
   (edges, is_locked)
 }
 
-///| Phase 4: Render everything to the grid.
+///|
+/// Phase 4: Render everything to the grid.
 fn render_metroidvania_grid(
   zones : Array[Zone],
   rooms : Array[@types.Room],
   edges : Array[@types.Edge],
   is_locked : Array[Bool],
-  config : MetroidvaniaConfig
+  config : MetroidvaniaConfig,
 ) -> @types.Grid2D {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   // Carve rooms
@@ -196,7 +204,7 @@ fn render_metroidvania_grid(
     let to_center = rooms[edge.to].rect.center()
     if i < is_locked.length() && is_locked[i] {
       // Locked corridor: carve and place LockedDoor at bend
-      let mid : @types.Point = { x: to_center.x, y: from_center.y }
+      let mid : @types.Point = { x: to_center.x, y: from_center.y, }
       grid.carve_line(from_center, mid, @types.Corridor)
       grid.carve_line(mid, to_center, @types.Corridor)
       grid.set(mid.x, mid.y, @types.LockedDoor)
@@ -253,11 +261,11 @@ fn render_metroidvania_grid(
 ///|
 pub fn generate(
   config : MetroidvaniaConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> MetroidvaniaResult {
   let zones = create_zones(config)
   let rooms = place_zone_rooms(zones, config, rng)
   let (edges, is_locked) = connect_zones(zones, rooms, config, rng)
   let grid = render_metroidvania_grid(zones, rooms, edges, is_locked, config)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }

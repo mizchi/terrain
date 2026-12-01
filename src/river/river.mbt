@@ -1,12 +1,12 @@
 ///|
 pub(all) struct RiverConfig {
-  width : Int
-  height : Int
-  num_drops : Int
+  width : Int32
+  height : Int32
+  num_drops : Int32
   noise_scale : Double
   height_threshold : Double
-  river_width : Int
-  num_sources : Int
+  river_width : Int32
+  num_sources : Int32
 }
 
 ///|
@@ -25,13 +25,12 @@ pub fn RiverConfig::default() -> RiverConfig {
 ///|
 pub(all) struct RiverResult {
   grid : @types.Grid2D
-  rivers : Int
+  rivers : Int32
 }
 
 ///|
-fn hash_noise(x : Int, y : Int, seed : Int) -> Double {
-  let mut h = (x * 374761393 + y * 668265263 + seed * 1274126177)
-    .reinterpret_as_uint()
+fn hash_noise(x : Int32, y : Int32, seed : Int32) -> Double {
+  let mut h = (x * 374761393 + y * 668265263 + seed * 1274126177).reinterpret_as_uint()
   h = (h ^ (h >> 13)) * 1274126177U
   h = h ^ (h >> 16)
   (h.reinterpret_as_int() & 0x7FFFFFFF).to_double() / 2147483647.0
@@ -41,9 +40,9 @@ fn hash_noise(x : Int, y : Int, seed : Int) -> Double {
 fn value_noise(
   px : Double,
   py : Double,
-  seed : Int,
-  octaves : Int,
-  scale : Double
+  seed : Int32,
+  octaves : Int32,
+  scale : Double,
 ) -> Double {
   let mut value = 0.0
   let mut amplitude = 1.0
@@ -53,16 +52,8 @@ fn value_noise(
     ignore(oct)
     let sx = px * frequency
     let sy = py * frequency
-    let x0 = if sx >= 0.0 {
-      sx.to_int()
-    } else {
-      sx.to_int() - 1
-    }
-    let y0 = if sy >= 0.0 {
-      sy.to_int()
-    } else {
-      sy.to_int() - 1
-    }
+    let x0 = if sx >= 0.0 { sx.to_int() } else { sx.to_int() - 1 }
+    let y0 = if sy >= 0.0 { sy.to_int() } else { sy.to_int() - 1 }
     let x1 = x0 + 1
     let y1 = y0 + 1
     let fx = sx - x0.to_double()
@@ -106,9 +97,9 @@ pub fn generate(config : RiverConfig, rng : @types.RNG) -> RiverResult {
     }
   }
   // Track water flow count per cell
-  let flow_count : Array[Int] = Array::make(w * h, 0)
+  let flow_count : Array[Int32] = Array::make(w * h, 0)
   // Find source positions - pick high points
-  let sources : Array[(Int, Int)] = []
+  let sources : Array[(Int32, Int32)] = []
   for _s = 0; _s < config.num_sources; {
     let sx = rng.rand_range(1, w - 1)
     let sy = rng.rand_range(1, h - 1)
@@ -116,8 +107,8 @@ pub fn generate(config : RiverConfig, rng : @types.RNG) -> RiverResult {
     let mut best_x = sx
     let mut best_y = sy
     let mut best_h = heightmap[sy * w + sx]
-    for dy in -3..=3 {
-      for dx in -3..=3 {
+    for dy in -3..<=3 {
+      for dx in -3..<=3 {
         let nx = sx + dx
         let ny = sy + dy
         if nx >= 0 && nx < w && ny >= 0 && ny < h {
@@ -163,7 +154,7 @@ pub fn generate(config : RiverConfig, rng : @types.RNG) -> RiverResult {
       let mut next_x = cx
       let mut next_y = cy
       // Check 4 neighbors
-      let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+      let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
       for d in dirs {
         let nx = cx + d.0
         let ny = cy + d.1
@@ -208,7 +199,7 @@ pub fn generate(config : RiverConfig, rng : @types.RNG) -> RiverResult {
         if fc >= config.river_width * 2 {
           grid.set(x, y, @types.Water)
           // Widen thick rivers
-          let dirs2 : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+          let dirs2 : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
           for d in dirs2 {
             let nx = x + d.0
             let ny = y + d.1
@@ -236,5 +227,5 @@ pub fn generate(config : RiverConfig, rng : @types.RNG) -> RiverResult {
       }
     }
   }
-  { grid, rivers: total_rivers }
+  { grid, rivers: total_rivers, }
 }

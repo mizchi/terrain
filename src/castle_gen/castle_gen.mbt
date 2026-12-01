@@ -1,15 +1,15 @@
 ///|
 pub(all) struct CastleGenConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  tower_count : Int
-  wall_height : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  tower_count : Int32
+  wall_height : Int32
 }
 
 ///|
 pub fn CastleGenConfig::default() -> CastleGenConfig {
-  { width: 48, height: 48, max_height: 8, tower_count: 4, wall_height: 4 }
+  { width: 48, height: 48, max_height: 8, tower_count: 4, wall_height: 4, }
 }
 
 ///|
@@ -19,10 +19,7 @@ pub(all) struct CastleGenResult {
 }
 
 ///|
-pub fn generate(
-  config : CastleGenConfig,
-  rng : @types.RNG
-) -> CastleGenResult {
+pub fn generate(config : CastleGenConfig, rng : @types.RNG) -> CastleGenResult {
   let w = config.width
   let h = config.height
   let grid = @types.HeightGrid::make(w, h, @types.Floor, config.max_height)
@@ -45,7 +42,9 @@ pub fn generate(
   // Fill outside of outer wall with Empty
   for y in 0..<h {
     for x in 0..<w {
-      if x < outer_x || x >= outer_x + outer_w || y < outer_y ||
+      if x < outer_x ||
+        x >= outer_x + outer_w ||
+        y < outer_y ||
         y >= outer_y + outer_h {
         grid.set(x, y, @types.Empty)
         grid.set_height(x, y, 0)
@@ -60,13 +59,20 @@ pub fn generate(
   let court_h = outer_h - court_margin * 2
   if court_w > 4 && court_h > 4 {
     // Courtyard is floor at ground level (already set)
-    rooms.push(
-      { rect: { x: court_x, y: court_y, w: court_w, h: court_h }, id: room_id },
-    )
+    rooms.push({
+      rect: { x: court_x, y: court_y, w: court_w, h: court_h, },
+      id: room_id,
+    })
     room_id += 1
     // Inner courtyard walls
-    draw_wall_rect(grid, court_x, court_y, court_w, court_h, config.wall_height -
-      1)
+    draw_wall_rect(
+      grid,
+      court_x,
+      court_y,
+      court_w,
+      court_h,
+      config.wall_height - 1,
+    )
     // Courtyard interior is floor
     for y in (court_y + 1)..<(court_y + court_h - 1) {
       for x in (court_x + 1)..<(court_x + court_w - 1) {
@@ -96,19 +102,19 @@ pub fn generate(
   // Place towers at corners of outer wall
   let tower_radius = 2
   let tower_height = config.max_height
-  let tower_positions : Array[(Int, Int)] = [
+  let tower_positions : Array[(Int32, Int32)] = [
     (outer_x, outer_y), // top-left
     (outer_x + outer_w - 1, outer_y), // top-right
     (outer_x, outer_y + outer_h - 1), // bottom-left
     (outer_x + outer_w - 1, outer_y + outer_h - 1), // bottom-right
   ]
   // If tower_count > 4, add towers along walls
-  let extra_tower_positions : Array[(Int, Int)] = []
+  let extra_tower_positions : Array[(Int32, Int32)] = []
   if config.tower_count > 4 {
     let extra = config.tower_count - 4
     for i in 0..<extra {
       let side = i % 4
-      let t = (i / 4 + 1).to_double() / ((extra / 4 + 2).to_double())
+      let t = (i / 4 + 1).to_double() / (extra / 4 + 2).to_double()
       match side {
         0 => {
           // top wall
@@ -138,33 +144,29 @@ pub fn generate(
   for i in 0..<actual_tower_count {
     let pos = tower_positions[i]
     build_tower(grid, pos.0, pos.1, tower_radius, tower_height, w, h)
-    rooms.push(
-      {
-        rect: {
-          x: (pos.0 - tower_radius).max(0),
-          y: (pos.1 - tower_radius).max(0),
-          w: tower_radius * 2 + 1,
-          h: tower_radius * 2 + 1,
-        },
-        id: room_id,
+    rooms.push({
+      rect: {
+        x: (pos.0 - tower_radius).max(0),
+        y: (pos.1 - tower_radius).max(0),
+        w: tower_radius * 2 + 1,
+        h: tower_radius * 2 + 1,
       },
-    )
+      id: room_id,
+    })
     room_id += 1
   }
   // Build extra towers
   for pos in extra_tower_positions {
     build_tower(grid, pos.0, pos.1, tower_radius, tower_height, w, h)
-    rooms.push(
-      {
-        rect: {
-          x: (pos.0 - tower_radius).max(0),
-          y: (pos.1 - tower_radius).max(0),
-          w: tower_radius * 2 + 1,
-          h: tower_radius * 2 + 1,
-        },
-        id: room_id,
+    rooms.push({
+      rect: {
+        x: (pos.0 - tower_radius).max(0),
+        y: (pos.1 - tower_radius).max(0),
+        w: tower_radius * 2 + 1,
+        h: tower_radius * 2 + 1,
       },
-    )
+      id: room_id,
+    })
     room_id += 1
   }
   // Build keep (central building) in the courtyard
@@ -190,27 +192,30 @@ pub fn generate(
       grid.set(keep_door_x, keep_door_y, @types.Door)
       grid.set_height(keep_door_x, keep_door_y, 1)
     }
-    rooms.push(
-      { rect: { x: keep_x, y: keep_y, w: keep_w, h: keep_h }, id: room_id },
-    )
+    rooms.push({
+      rect: { x: keep_x, y: keep_y, w: keep_w, h: keep_h, },
+      id: room_id,
+    })
     room_id += 1
   }
   // Add some rooms in the space between outer and inner walls
-  add_wall_rooms(grid, config, rng, outer_x, outer_y, outer_w, outer_h, court_x,
-    court_y, court_w, court_h, rooms, room_id)
+  add_wall_rooms(
+    grid, config, rng, outer_x, outer_y, outer_w, outer_h, court_x, court_y, court_w,
+    court_h, rooms, room_id,
+  )
   // Place Start at gate, Goal in keep
   place_start_goal_castle(grid, w, h)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn draw_wall_rect(
   grid : @types.HeightGrid,
-  rx : Int,
-  ry : Int,
-  rw : Int,
-  rh : Int,
-  wall_h : Int
+  rx : Int32,
+  ry : Int32,
+  rw : Int32,
+  rh : Int32,
+  wall_h : Int32,
 ) -> Unit {
   // Top and bottom walls
   for x in rx..<(rx + rw) {
@@ -239,15 +244,15 @@ fn draw_wall_rect(
 ///|
 fn build_tower(
   grid : @types.HeightGrid,
-  cx : Int,
-  cy : Int,
-  radius : Int,
-  tower_h : Int,
-  w : Int,
-  h : Int
+  cx : Int32,
+  cy : Int32,
+  radius : Int32,
+  tower_h : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Unit {
-  for dy in -radius..=radius {
-    for dx in -radius..=radius {
+  for dy in -radius..<=radius {
+    for dx in -radius..<=radius {
       let px = cx + dx
       let py = cy + dy
       if px >= 0 && px < w && py >= 0 && py < h {
@@ -269,16 +274,16 @@ fn add_wall_rooms(
   grid : @types.HeightGrid,
   config : CastleGenConfig,
   rng : @types.RNG,
-  outer_x : Int,
-  outer_y : Int,
-  outer_w : Int,
-  _outer_h : Int,
-  court_x : Int,
-  court_y : Int,
-  _court_w : Int,
-  _court_h : Int,
+  outer_x : Int32,
+  outer_y : Int32,
+  outer_w : Int32,
+  _outer_h : Int32,
+  court_x : Int32,
+  court_y : Int32,
+  _court_w : Int32,
+  _court_h : Int32,
   rooms : Array[@types.Room],
-  start_room_id : Int
+  start_room_id : Int32,
 ) -> Unit {
   // Add small rooms (guard rooms) in the wall corridor area
   let corridor_width = court_x - outer_x - 1
@@ -330,7 +335,7 @@ fn add_wall_rooms(
         }
       }
     }
-    rooms.push({ rect: { x: rx, y: ry, w: rw, h: rh }, id: cur_room_id })
+    rooms.push({ rect: { x: rx, y: ry, w: rw, h: rh, }, id: cur_room_id, })
     cur_room_id += 1
   }
 }
@@ -338,14 +343,14 @@ fn add_wall_rooms(
 ///|
 fn place_start_goal_castle(
   grid : @types.HeightGrid,
-  w : Int,
-  h : Int
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   // Start: near the gate (bottom center)
   let mut start_placed = false
   for y = h - 2; y > h / 2; y = y - 1 {
     for x in (w / 2 - 2)..<(w / 2 + 3) {
-      if not(start_placed) && x >= 0 && x < w && grid.in_bounds(x, y) {
+      if !start_placed && x >= 0 && x < w && grid.in_bounds(x, y) {
         let tile = grid.get(x, y)
         if tile == @types.Floor || tile == @types.Door {
           grid.set(x, y, @types.Start)
@@ -355,10 +360,10 @@ fn place_start_goal_castle(
     }
   }
   // Fallback start
-  if not(start_placed) {
+  if !start_placed {
     for y in 1..<(h - 1) {
       for x in 1..<(w - 1) {
-        if not(start_placed) && grid.get(x, y) == @types.Floor {
+        if !start_placed && grid.get(x, y) == @types.Floor {
           grid.set(x, y, @types.Start)
           start_placed = true
         }
@@ -383,10 +388,10 @@ fn place_start_goal_castle(
     grid.set(best_x, best_y, @types.Goal)
     goal_placed = true
   }
-  if not(goal_placed) {
+  if !goal_placed {
     for y = h - 2; y > 0; y = y - 1 {
       for x = w - 2; x > 0; x = x - 1 {
-        if not(goal_placed) && grid.get(x, y) == @types.Floor {
+        if !goal_placed && grid.get(x, y) == @types.Floor {
           grid.set(x, y, @types.Goal)
           goal_placed = true
         }

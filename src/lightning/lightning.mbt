@@ -1,13 +1,13 @@
 ///|
 pub(all) struct LightningConfig {
-  width : Int
-  height : Int
-  num_bolts : Int
+  width : Int32
+  height : Int32
+  num_bolts : Int32
   branch_chance : Double
-  max_steps : Int
+  max_steps : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -36,17 +36,14 @@ fn lightning_rng_double(rng : @types.RNG) -> Double {
 }
 
 ///|
-pub fn generate(
-  config : LightningConfig,
-  rng : @types.RNG
-) -> LightningResult {
+pub fn generate(config : LightningConfig, rng : @types.RNG) -> LightningResult {
   let w = config.width
   let h = config.height
   let grid = @types.Grid2D::make(w, h, @types.Wall)
   // Track bolt membership per cell
   let bolt_map : Array[Bool] = Array::make(w * h, false)
   // Track how many times each cell is part of a bolt path (for thickness)
-  let thickness : Array[Int] = Array::make(w * h, 0)
+  let thickness : Array[Int32] = Array::make(w * h, 0)
   let rooms : Array[@types.Room] = []
   // Generate multiple bolts
   for _b = 0; _b < config.num_bolts; {
@@ -58,7 +55,7 @@ pub fn generate(
     let target_y = rng.rand_range(3 * h / 4, h)
     // Use DLA-like growth from start toward target
     // Active tips that can grow
-    let tips : Array[(Int, Int)] = [(start_x, start_y)]
+    let tips : Array[(Int32, Int32)] = [(start_x, start_y)]
     bolt_map[start_y * w + start_x] = true
     thickness[start_y * w + start_x] = thickness[start_y * w + start_x] + 1
     grid.set(start_x, start_y, @types.Corridor)
@@ -72,7 +69,7 @@ pub fn generate(
       let tx = tip.0
       let ty = tip.1
       // Find best neighbor to grow into
-      let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+      let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
       // Score each direction
       let mut best_score = -1.0
       let mut best_x = tx
@@ -80,7 +77,7 @@ pub fn generate(
       for d in dirs {
         let nx = tx + d.0
         let ny = ty + d.1
-        if nx >= 0 && nx < w && ny >= 0 && ny < h && not(bolt_map[ny * w + nx]) {
+        if nx >= 0 && nx < w && ny >= 0 && ny < h && !bolt_map[ny * w + nx] {
           // Score: distance to target (inverted) + randomness
           let ddx = (target_x - nx).to_double()
           let ddy = (target_y - ny).to_double()
@@ -113,7 +110,10 @@ pub fn generate(
       }
       // Room placement at branch points
       if tips.length() > 1 && rng.rand_bool(config.room_chance) {
-        let rsize = rng.rand_range(config.room_min_size, config.room_max_size + 1)
+        let rsize = rng.rand_range(
+          config.room_min_size,
+          config.room_max_size + 1,
+        )
         let rx = best_x - rsize / 2
         let ry = best_y - rsize / 2
         // Clamp
@@ -138,7 +138,7 @@ pub fn generate(
             h: clamped_rh,
           }
           grid.fill_rect(rect, @types.Floor)
-          let room : @types.Room = { rect, id: rooms.length() }
+          let room : @types.Room = { rect, id: rooms.length(), }
           rooms.push(room)
         }
       }
@@ -163,7 +163,7 @@ pub fn generate(
     for x in 1..<(w - 1) {
       if thickness[y * w + x] > 2 {
         // Widen by making neighbors Floor
-        let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         for d in dirs {
           let nx = x + d.0
           let ny = y + d.1
@@ -175,5 +175,5 @@ pub fn generate(
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

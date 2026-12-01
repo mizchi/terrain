@@ -1,11 +1,11 @@
 ///|
 pub(all) struct PoissonConfig {
-  width : Int
-  height : Int
-  min_distance : Int
-  room_min_size : Int
-  room_max_size : Int
-  max_attempts : Int
+  width : Int32
+  height : Int32
+  min_distance : Int32
+  room_min_size : Int32
+  room_max_size : Int32
+  max_attempts : Int32
 }
 
 ///|
@@ -35,14 +35,14 @@ fn distance(a : @types.Point, b : @types.Point) -> Double {
 
 ///|
 fn poisson_disk_sample(
-  width : Int,
-  height : Int,
-  min_dist : Int,
-  max_attempts : Int,
-  rng : @types.RNG
+  width : Int32,
+  height : Int32,
+  min_dist : Int32,
+  max_attempts : Int32,
+  rng : @types.RNG,
 ) -> Array[@types.Point] {
   let points : Array[@types.Point] = []
-  let active : Array[Int] = []
+  let active : Array[Int32] = []
   let first : @types.Point = {
     x: rng.rand_range(2, width - 2),
     y: rng.rand_range(2, height - 2),
@@ -68,7 +68,7 @@ fn poisson_disk_sample(
       if nx < 2 || nx >= width - 2 || ny < 2 || ny >= height - 2 {
         continue
       }
-      let candidate : @types.Point = { x: nx, y: ny }
+      let candidate : @types.Point = { x: nx, y: ny, }
       let mut too_close = false
       for p in points {
         if distance(candidate, p) < min_dist.to_double() {
@@ -76,14 +76,14 @@ fn poisson_disk_sample(
           break
         }
       }
-      if not(too_close) {
+      if !too_close {
         points.push(candidate)
         active.push(points.length() - 1)
         found = true
         break
       }
     }
-    if not(found) {
+    if !found {
       // Remove from active (swap with last)
       let last = active.length() - 1
       active[idx] = active[last]
@@ -96,7 +96,7 @@ fn poisson_disk_sample(
 ///|
 fn find_nearest_neighbors(
   points : Array[@types.Point],
-  max_dist : Double
+  max_dist : Double,
 ) -> Array[@types.Edge] {
   let edges : Array[@types.Edge] = []
   for i in 0..<points.length() {
@@ -116,14 +116,13 @@ fn find_nearest_neighbors(
       // Avoid duplicates
       let mut dup = false
       for e in edges {
-        if (e.from == i && e.to == best_j) ||
-          (e.from == best_j && e.to == i) {
+        if (e.from == i && e.to == best_j) || (e.from == best_j && e.to == i) {
           dup = true
           break
         }
       }
-      if not(dup) {
-        edges.push({ from: i, to: best_j })
+      if !dup {
+        edges.push({ from: i, to: best_j, })
       }
     }
   }
@@ -137,7 +136,7 @@ fn find_nearest_neighbors(
       let mut min_from = -1
       let mut min_to = -1
       for i in 0..<points.length() {
-        if not(connected[i]) {
+        if !connected[i] {
           continue
         }
         for j in 0..<points.length() {
@@ -163,8 +162,8 @@ fn find_nearest_neighbors(
             break
           }
         }
-        if not(dup) {
-          edges.push({ from: min_from, to: min_to })
+        if !dup {
+          edges.push({ from: min_from, to: min_to, })
         }
       } else {
         break
@@ -178,7 +177,11 @@ fn find_nearest_neighbors(
 pub fn generate(config : PoissonConfig, rng : @types.RNG) -> PoissonResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let centers = poisson_disk_sample(
-    config.width, config.height, config.min_distance, config.max_attempts, rng,
+    config.width,
+    config.height,
+    config.min_distance,
+    config.max_attempts,
+    rng,
   )
   let rooms : Array[@types.Room] = []
   for i, center in centers {
@@ -186,18 +189,19 @@ pub fn generate(config : PoissonConfig, rng : @types.RNG) -> PoissonResult {
     let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rx = (center.x - rw / 2).clamp(min=1, max=config.width - rw - 1)
     let ry = (center.y - rh / 2).clamp(min=1, max=config.height - rh - 1)
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     grid.fill_rect(rect, @types.Floor)
-    rooms.push({ rect, id: i })
+    rooms.push({ rect, id: i, })
   }
   // Connect rooms
   let edges = find_nearest_neighbors(
-    centers, (config.width + config.height).to_double(),
+    centers,
+    (config.width + config.height).to_double(),
   )
   for edge in edges {
     let from = centers[edge.from]
     let to = centers[edge.to]
     grid.carve_l_corridor(from, to, @types.Corridor)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,51 +1,53 @@
-///| HexGrid — odd-r offset座標の六角グリッド
+///|
+/// HexGrid — odd-r offset座標の六角グリッド
 pub(all) struct HexGrid {
-  cols : Int
-  rows : Int
+  cols : Int32
+  rows : Int32
   cells : Array[Tile]
-  orientation : Int // 0=pointy-top, 1=flat-top
+  orientation : Int32 // 0=pointy-top, 1=flat-top
 }
 
 ///|
 pub fn HexGrid::make(
-  cols : Int,
-  rows : Int,
+  cols : Int32,
+  rows : Int32,
   fill : Tile,
-  orientation~ : Int = 0
+  orientation~ : Int32 = 0,
 ) -> HexGrid {
-  { cols, rows, cells: Array::make(cols * rows, fill), orientation }
+  { cols, rows, cells: Array::make(cols * rows, fill), orientation, }
 }
 
 ///|
-pub fn HexGrid::in_bounds(self : HexGrid, col : Int, row : Int) -> Bool {
+pub fn HexGrid::in_bounds(self : HexGrid, col : Int32, row : Int32) -> Bool {
   col >= 0 && col < self.cols && row >= 0 && row < self.rows
 }
 
 ///|
-pub fn HexGrid::get(self : HexGrid, col : Int, row : Int) -> Tile {
+pub fn HexGrid::get(self : HexGrid, col : Int32, row : Int32) -> Tile {
   self.cells[row * self.cols + col]
 }
 
 ///|
 pub fn HexGrid::set(
   self : HexGrid,
-  col : Int,
-  row : Int,
-  tile : Tile
+  col : Int32,
+  row : Int32,
+  tile : Tile,
 ) -> Unit {
   self.cells[row * self.cols + col] = tile
 }
 
-///| odd-r offset座標での6方向隣接セル
+///|
+/// odd-r offset座標での6方向隣接セル
 pub fn HexGrid::neighbors6(
   self : HexGrid,
-  col : Int,
-  row : Int
-) -> Array[(Int, Int)] {
-  let result : Array[(Int, Int)] = []
+  col : Int32,
+  row : Int32,
+) -> Array[(Int32, Int32)] {
+  let result : Array[(Int32, Int32)] = []
   let parity = row % 2
   // odd-r offset: even rows and odd rows have different neighbor offsets
-  let dirs : Array[Array[(Int, Int)]] = [
+  let dirs : Array[Array[(Int32, Int32)]] = [
     // even row
     [(-1, -1), (0, -1), (-1, 0), (1, 0), (-1, 1), (0, 1)],
     // odd row
@@ -63,7 +65,7 @@ pub fn HexGrid::neighbors6(
 
 ///|
 pub fn HexGrid::to_ascii(self : HexGrid) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for row in 0..<self.rows {
     if row % 2 == 1 {
       buf.write_char(' ')
@@ -81,8 +83,9 @@ pub fn HexGrid::to_ascii(self : HexGrid) -> String {
   buf.to_string()
 }
 
-///| HexGridをGrid2Dに変換（各hexセルをhex_size四方のタイルとして展開）
-pub fn HexGrid::to_grid2d(self : HexGrid, hex_size : Int) -> Grid2D {
+///|
+/// HexGridをGrid2Dに変換（各hexセルをhex_size四方のタイルとして展開）
+pub fn HexGrid::to_grid2d(self : HexGrid, hex_size : Int32) -> Grid2D {
   let w = self.cols * hex_size + hex_size / 2
   let h = self.rows * hex_size
   let grid = Grid2D::make(w, h, Wall)

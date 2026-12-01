@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexFortressConfig {
-  cols : Int
-  rows : Int
-  num_walls : Int
-  gate_count : Int
+  cols : Int32
+  rows : Int32
+  num_walls : Int32
+  gate_count : Int32
 }
 
 ///|
 pub fn HexFortressConfig::default() -> HexFortressConfig {
-  { cols: 25, rows: 20, num_walls: 3, gate_count: 2 }
+  { cols: 25, rows: 20, num_walls: 3, gate_count: 2, }
 }
 
 ///|
@@ -18,7 +18,7 @@ pub(all) struct HexFortressResult {
 }
 
 ///|
-fn hex_dist(c1 : Int, r1 : Int, c2 : Int, r2 : Int) -> Int {
+fn hex_dist(c1 : Int32, r1 : Int32, c2 : Int32, r2 : Int32) -> Int32 {
   // Convert odd-r offset to cube coordinates
   let x1 = c1 - (r1 - (r1 & 1)) / 2
   let z1 = r1
@@ -42,7 +42,7 @@ fn hex_dist(c1 : Int, r1 : Int, c2 : Int, r2 : Int) -> Int {
 ///|
 pub fn generate(
   config : HexFortressConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> HexFortressResult {
   let cols = config.cols
   let rows = config.rows
@@ -52,7 +52,7 @@ pub fn generate(
   let cy = rows / 2
   // Calculate wall ring radii
   let max_radius = if cols < rows { cols / 2 - 1 } else { rows / 2 - 1 }
-  let wall_radii : Array[Int] = []
+  let wall_radii : Array[Int32] = []
   for i in 0..<config.num_walls {
     let radius = max_radius * (i + 1) / config.num_walls
     if radius > 0 {
@@ -74,7 +74,7 @@ pub fn generate(
   for wi in 0..<wall_radii.length() {
     let wr = wall_radii[wi]
     // Collect all wall cells on this ring
-    let ring_cells : Array[(Int, Int)] = []
+    let ring_cells : Array[(Int32, Int32)] = []
     for r in 0..<rows {
       for c in 0..<cols {
         if hex_dist(c, r, cx, cy) == wr && grid.get(c, r) == @types.Wall {
@@ -100,7 +100,7 @@ pub fn generate(
   }
   // Place tower clusters (3x3-ish Wall formations) at hexagonal vertices
   // Vertices are at the 6 directions from center at wall radius
-  let vertex_dirs : Array[(Int, Int)] = [
+  let vertex_dirs : Array[(Int32, Int32)] = [
     (1, 0),
     (-1, 0),
     (0, 1),
@@ -113,8 +113,8 @@ pub fn generate(
       let tc = cx + dir.0 * wr
       let tr = cy + dir.1 * wr
       // Place tower: thick wall cluster around vertex
-      for dr in -1..=1 {
-        for dc in -1..=1 {
+      for dr in -1..<=1 {
+        for dc in -1..<=1 {
           let nc = tc + dc
           let nr = tr + dr
           if grid.in_bounds(nc, nr) {
@@ -134,13 +134,8 @@ pub fn generate(
   // Build rooms for each ring zone (courtyard between walls)
   let mut room_id = 0
   // Inner keep
-  let keep_rect : @types.Rect = {
-    x: cx - 1,
-    y: cy - 1,
-    w: 3,
-    h: 3,
-  }
-  rooms.push({ rect: keep_rect, id: room_id })
+  let keep_rect : @types.Rect = { x: cx - 1, y: cy - 1, w: 3, h: 3, }
+  rooms.push({ rect: keep_rect, id: room_id, })
   room_id += 1
   // Courtyards between walls
   for wi in 0..<wall_radii.length() {
@@ -173,12 +168,15 @@ pub fn generate(
       }
     }
     if has_cells {
-      rooms.push(
-        {
-          rect: { x: min_c, y: min_r, w: max_c - min_c + 1, h: max_r - min_r + 1 },
-          id: room_id,
+      rooms.push({
+        rect: {
+          x: min_c,
+          y: min_r,
+          w: max_c - min_c + 1,
+          h: max_r - min_r + 1,
         },
-      )
+        id: room_id,
+      })
       room_id += 1
     }
   }
@@ -210,12 +208,10 @@ pub fn generate(
     }
   }
   if has_outer {
-    rooms.push(
-      {
-        rect: { x: min_c, y: min_r, w: max_c - min_c + 1, h: max_r - min_r + 1 },
-        id: room_id,
-      },
-    )
+    rooms.push({
+      rect: { x: min_c, y: min_r, w: max_c - min_c + 1, h: max_r - min_r + 1, },
+      id: room_id,
+    })
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexTerritoryConfig {
-  cols : Int
-  rows : Int
-  num_factions : Int
+  cols : Int32
+  rows : Int32
+  num_factions : Int32
   aggression : Double
 }
 
 ///|
 pub fn HexTerritoryConfig::default() -> HexTerritoryConfig {
-  { cols: 30, rows: 20, num_factions: 4, aggression: 0.3 }
+  { cols: 30, rows: 20, num_factions: 4, aggression: 0.3, }
 }
 
 ///|
@@ -18,7 +18,7 @@ pub(all) struct HexTerritoryResult {
 }
 
 ///|
-fn faction_tile(faction_id : Int) -> @types.Tile {
+fn faction_tile(faction_id : Int32) -> @types.Tile {
   // Different factions use different tile types
   match faction_id % 5 {
     0 => @types.Floor
@@ -32,7 +32,7 @@ fn faction_tile(faction_id : Int) -> @types.Tile {
 ///|
 pub fn generate(
   config : HexTerritoryConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> HexTerritoryResult {
   let cols = config.cols
   let rows = config.rows
@@ -47,7 +47,7 @@ pub fn generate(
   // Ownership map: -1 = unclaimed
   let owner = Array::make(total, -1)
   // Place faction seed points
-  let faction_seeds : Array[(Int, Int)] = []
+  let faction_seeds : Array[(Int32, Int32)] = []
   for _i in 0..<num_factions {
     let mut attempts = 0
     while attempts < 100 {
@@ -66,10 +66,10 @@ pub fn generate(
   }
   let actual_factions = faction_seeds.length()
   if actual_factions == 0 {
-    return { grid, rooms }
+    return { grid, rooms, }
   }
   // Frontier queues for each faction
-  let frontiers : Array[Array[(Int, Int)]] = []
+  let frontiers : Array[Array[(Int32, Int32)]] = []
   for i in 0..<actual_factions {
     let seed = faction_seeds[i]
     frontiers.push([seed])
@@ -84,7 +84,7 @@ pub fn generate(
         continue
       }
       // Process current frontier
-      let next_frontier : Array[(Int, Int)] = []
+      let next_frontier : Array[(Int32, Int32)] = []
       for cell in frontier {
         let neighbors = grid.neighbors6(cell.0, cell.1)
         rng.rand_shuffle(neighbors)
@@ -115,7 +115,7 @@ pub fn generate(
       }
       frontiers[fid] = next_frontier
     }
-    if not(any_expanded) {
+    if !any_expanded {
       break
     }
   }
@@ -153,7 +153,7 @@ pub fn generate(
         w: faction_max_c[i] - faction_min_c[i] + 1,
         h: faction_max_r[i] - faction_min_r[i] + 1,
       }
-      rooms.push({ rect, id: rooms.length() })
+      rooms.push({ rect, id: rooms.length(), })
     }
   }
   // Place borders between territories
@@ -173,5 +173,5 @@ pub fn generate(
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

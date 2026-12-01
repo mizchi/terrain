@@ -1,11 +1,11 @@
 ///|
 pub(all) struct RecursiveDivisionConfig {
-  width : Int
-  height : Int
-  min_room_size : Int
+  width : Int32
+  height : Int32
+  min_room_size : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -29,7 +29,7 @@ pub(all) struct RecursiveDivisionResult {
 ///|
 pub fn generate(
   config : RecursiveDivisionConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> RecursiveDivisionResult {
   let w = if config.width % 2 == 0 { config.width - 1 } else { config.width }
   let h = if config.height % 2 == 0 { config.height - 1 } else { config.height }
@@ -44,7 +44,7 @@ pub fn generate(
     grid.set(w - 1, y, @types.Wall)
   }
   // Use iterative stack-based division
-  let stack : Array[(Int, Int, Int, Int)] = [(1, 1, w - 2, h - 2)]
+  let stack : Array[(Int32, Int32, Int32, Int32)] = [(1, 1, w - 2, h - 2)]
   while stack.length() > 0 {
     let area = stack.pop().unwrap()
     let x1 = area.0
@@ -74,19 +74,19 @@ pub fn generate(
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn divide_vertical(
   grid : @types.Grid2D,
-  x1 : Int,
-  y1 : Int,
-  x2 : Int,
-  y2 : Int,
+  x1 : Int32,
+  y1 : Int32,
+  x2 : Int32,
+  y2 : Int32,
   config : RecursiveDivisionConfig,
   rng : @types.RNG,
-  stack : Array[(Int, Int, Int, Int)]
+  stack : Array[(Int32, Int32, Int32, Int32)],
 ) -> Unit {
   let area_w = x2 - x1 + 1
   if area_w < config.min_room_size * 2 + 1 {
@@ -107,7 +107,7 @@ fn divide_vertical(
     return
   }
   // Draw wall
-  for y in y1..=y2 {
+  for y in y1..<=y2 {
     grid.set(wx, y, @types.Wall)
   }
   // Carve passage
@@ -128,13 +128,13 @@ fn divide_vertical(
 ///|
 fn divide_horizontal(
   grid : @types.Grid2D,
-  x1 : Int,
-  y1 : Int,
-  x2 : Int,
-  y2 : Int,
+  x1 : Int32,
+  y1 : Int32,
+  x2 : Int32,
+  y2 : Int32,
   config : RecursiveDivisionConfig,
   rng : @types.RNG,
-  stack : Array[(Int, Int, Int, Int)]
+  stack : Array[(Int32, Int32, Int32, Int32)],
 ) -> Unit {
   let area_h = y2 - y1 + 1
   if area_h < config.min_room_size * 2 + 1 {
@@ -153,7 +153,7 @@ fn divide_horizontal(
     return
   }
   // Draw wall
-  for x in x1..=x2 {
+  for x in x1..<=x2 {
     grid.set(x, wy, @types.Wall)
   }
   // Carve passage
@@ -174,16 +174,16 @@ fn divide_horizontal(
 ///|
 fn place_rooms(
   grid : @types.Grid2D,
-  w : Int,
-  h : Int,
+  w : Int32,
+  h : Int32,
   config : RecursiveDivisionConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   let attempts = w * h / 10
   for _ in 0..<attempts {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -191,7 +191,7 @@ fn place_rooms(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut ok = true
       for r in rooms {
         let padded : @types.Rect = {
@@ -207,7 +207,7 @@ fn place_rooms(
       }
       if ok {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }

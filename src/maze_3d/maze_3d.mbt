@@ -1,14 +1,14 @@
 ///|
 pub(all) struct Maze3dConfig {
-  width : Int
-  height : Int
-  depth : Int
+  width : Int32
+  height : Int32
+  depth : Int32
   up_chance : Double
 }
 
 ///|
 pub fn Maze3dConfig::default() -> Maze3dConfig {
-  { width: 21, height: 21, depth: 3, up_chance: 0.15 }
+  { width: 21, height: 21, depth: 3, up_chance: 0.15, }
 }
 
 ///|
@@ -19,54 +19,49 @@ pub(all) struct Maze3dResult {
 
 ///|
 priv struct Cell3D {
-  x : Int
-  y : Int
-  z : Int
+  x : Int32
+  y : Int32
+  z : Int32
 }
 
 ///|
-fn is_visited(
-  grid : @types.Grid3D,
-  x : Int,
-  y : Int,
-  z : Int
-) -> Bool {
+fn is_visited(grid : @types.Grid3D, x : Int32, y : Int32, z : Int32) -> Bool {
   grid.get(x, y, z) != @types.Wall
 }
 
 ///|
 fn get_unvisited_neighbors_3d(
   grid : @types.Grid3D,
-  cx : Int,
-  cy : Int,
-  cz : Int,
-  w : Int,
-  h : Int,
-  d : Int,
+  cx : Int32,
+  cy : Int32,
+  cz : Int32,
+  w : Int32,
+  h : Int32,
+  d : Int32,
   rng : @types.RNG,
-  up_chance : Double
+  up_chance : Double,
 ) -> Array[Cell3D] {
   let result : Array[Cell3D] = []
   // 4 horizontal directions (step by 2 for maze cells)
-  let dirs : Array[(Int, Int)] = [(0, -2), (0, 2), (-2, 0), (2, 0)]
+  let dirs : Array[(Int32, Int32)] = [(0, -2), (0, 2), (-2, 0), (2, 0)]
   for dir in dirs {
     let nx = cx + dir.0
     let ny = cy + dir.1
     if nx > 0 && nx < w - 1 && ny > 0 && ny < h - 1 {
-      if not(is_visited(grid, nx, ny, cz)) {
-        result.push({ x: nx, y: ny, z: cz })
+      if !is_visited(grid, nx, ny, cz) {
+        result.push({ x: nx, y: ny, z: cz, })
       }
     }
   }
   // Vertical directions (up/down) with probability gate
   if rng.rand_bool(up_chance) {
-    if cz + 1 < d && not(is_visited(grid, cx, cy, cz + 1)) {
-      result.push({ x: cx, y: cy, z: cz + 1 })
+    if cz + 1 < d && !is_visited(grid, cx, cy, cz + 1) {
+      result.push({ x: cx, y: cy, z: cz + 1, })
     }
   }
   if rng.rand_bool(up_chance) {
-    if cz - 1 >= 0 && not(is_visited(grid, cx, cy, cz - 1)) {
-      result.push({ x: cx, y: cy, z: cz - 1 })
+    if cz - 1 >= 0 && !is_visited(grid, cx, cy, cz - 1) {
+      result.push({ x: cx, y: cy, z: cz - 1, })
     }
   }
   result
@@ -76,11 +71,7 @@ fn get_unvisited_neighbors_3d(
 pub fn generate(config : Maze3dConfig, rng : @types.RNG) -> Maze3dResult {
   // Ensure odd dimensions
   let w = if config.width % 2 == 0 { config.width - 1 } else { config.width }
-  let h = if config.height % 2 == 0 {
-    config.height - 1
-  } else {
-    config.height
-  }
+  let h = if config.height % 2 == 0 { config.height - 1 } else { config.height }
   let d = if config.depth < 1 { 1 } else { config.depth }
   let grid = @types.Grid3D::make(w, h, d, @types.Wall)
   // Start DFS from (1,1,0)
@@ -88,11 +79,19 @@ pub fn generate(config : Maze3dConfig, rng : @types.RNG) -> Maze3dResult {
   let start_y = 1
   let start_z = 0
   grid.set(start_x, start_y, start_z, @types.Corridor)
-  let stack : Array[Cell3D] = [{ x: start_x, y: start_y, z: start_z }]
+  let stack : Array[Cell3D] = [{ x: start_x, y: start_y, z: start_z, }]
   while stack.length() > 0 {
     let current = stack[stack.length() - 1]
     let neighbors = get_unvisited_neighbors_3d(
-      grid, current.x, current.y, current.z, w, h, d, rng, config.up_chance,
+      grid,
+      current.x,
+      current.y,
+      current.z,
+      w,
+      h,
+      d,
+      rng,
+      config.up_chance,
     )
     if neighbors.length() == 0 {
       ignore(stack.pop())
@@ -121,8 +120,8 @@ pub fn generate(config : Maze3dConfig, rng : @types.RNG) -> Maze3dResult {
       for x = 1; x < w - 1; x = x + 2 {
         let tile = grid.get(x, y, z)
         if tile == @types.Corridor || tile == @types.Door {
-          let rect : @types.Rect = { x, y, w: 1, h: 1 }
-          rooms.push({ rect, id: room_id })
+          let rect : @types.Rect = { x, y, w: 1, h: 1, }
+          rooms.push({ rect, id: room_id, })
           room_id += 1
         }
       }
@@ -131,5 +130,5 @@ pub fn generate(config : Maze3dConfig, rng : @types.RNG) -> Maze3dResult {
   // Place Start and Goal
   grid.set(1, 1, 0, @types.Start)
   grid.set(w - 2, h - 2, d - 1, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

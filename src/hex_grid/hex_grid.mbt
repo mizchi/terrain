@@ -1,22 +1,28 @@
 ///|
 pub(all) struct HexGridConfig {
-  width : Int
-  height : Int
-  hex_size : Int
+  width : Int32
+  height : Int32
+  hex_size : Int32
   open_chance : Double
   extra_wall_chance : Double
 }
 
 ///|
 pub fn HexGridConfig::default() -> HexGridConfig {
-  { width: 50, height: 25, hex_size: 4, open_chance: 0.5, extra_wall_chance: 0.2 }
+  {
+    width: 50,
+    height: 25,
+    hex_size: 4,
+    open_chance: 0.5,
+    extra_wall_chance: 0.2,
+  }
 }
 
 ///|
 pub(all) struct HexGridResult {
   grid : @types.Grid2D
   rooms : Array[@types.Room]
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
@@ -25,7 +31,7 @@ priv struct HexCell {
 }
 
 ///|
-fn hex_pixel_x(col : Int, row : Int, hex_size : Int) -> Int {
+fn hex_pixel_x(col : Int32, row : Int32, hex_size : Int32) -> Int32 {
   // Offset coordinates: odd rows shifted right by half a hex
   let base = col * hex_size
   if row % 2 == 1 {
@@ -36,13 +42,13 @@ fn hex_pixel_x(col : Int, row : Int, hex_size : Int) -> Int {
 }
 
 ///|
-fn hex_pixel_y(row : Int, hex_size : Int) -> Int {
+fn hex_pixel_y(row : Int32, hex_size : Int32) -> Int32 {
   // Vertical spacing for hex layout (approximate with 3/4 height)
   row * (hex_size * 3 / 4)
 }
 
 ///|
-fn hex_neighbors_offsets(row : Int) -> Array[(Int, Int)] {
+fn hex_neighbors_offsets(row : Int32) -> Array[(Int32, Int32)] {
   // For offset coordinates (odd-row shifted right):
   if row % 2 == 0 {
     // Even row neighbors
@@ -56,9 +62,9 @@ fn hex_neighbors_offsets(row : Int) -> Array[(Int, Int)] {
 ///|
 fn carve_hex_cell(
   grid : @types.Grid2D,
-  px : Int,
-  py : Int,
-  hex_size : Int
+  px : Int32,
+  py : Int32,
+  hex_size : Int32,
 ) -> Unit {
   // Fill a hex-sized rectangle with Floor tiles
   for dy in 0..<hex_size {
@@ -85,9 +91,9 @@ pub fn generate(config : HexGridConfig, rng : @types.RNG) -> HexGridResult {
   // Create hex cell grid and randomly mark cells as open or closed
   let cells : Array[Array[HexCell]] = []
   let mut open_count = 0
-  for r in 0..<rows {
+  for _ in 0..<rows {
     let row_cells : Array[HexCell] = []
-    for c in 0..<cols {
+    for _ in 0..<cols {
       let is_open = rng.rand_bool(config.open_chance)
       row_cells.push({ is_open, })
       if is_open {
@@ -101,7 +107,7 @@ pub fn generate(config : HexGridConfig, rng : @types.RNG) -> HexGridResult {
     for c in 0..<cols {
       if cells[r][c].is_open && rng.rand_bool(config.extra_wall_chance) {
         cells[r] = cells[r].copy()
-        cells[r][c] = { is_open: false }
+        cells[r][c] = { is_open: false, }
         open_count -= 1
       }
     }
@@ -115,13 +121,8 @@ pub fn generate(config : HexGridConfig, rng : @types.RNG) -> HexGridResult {
         // Ensure the hex cell fits in the grid
         if px + hex_size <= config.width && py + hex_size <= config.height {
           carve_hex_cell(grid, px, py, hex_size)
-          let rect : @types.Rect = {
-            x: px,
-            y: py,
-            w: hex_size,
-            h: hex_size,
-          }
-          let room : @types.Room = { rect, id: rooms.length() }
+          let rect : @types.Rect = { x: px, y: py, w: hex_size, h: hex_size, }
+          let room : @types.Room = { rect, id: rooms.length(), }
           rooms.push(room)
         }
       }
@@ -130,7 +131,7 @@ pub fn generate(config : HexGridConfig, rng : @types.RNG) -> HexGridResult {
   // Connect adjacent open hex cells with corridors
   for r in 0..<rows {
     for c in 0..<cols {
-      if not(cells[r][c].is_open) {
+      if !cells[r][c].is_open {
         continue
       }
       let offsets = hex_neighbors_offsets(r)
@@ -145,8 +146,8 @@ pub fn generate(config : HexGridConfig, rng : @types.RNG) -> HexGridResult {
               let py1 = hex_pixel_y(r, hex_size) + hex_size / 2
               let px2 = hex_pixel_x(nc, nr, hex_size) + hex_size / 2
               let py2 = hex_pixel_y(nr, hex_size) + hex_size / 2
-              let from : @types.Point = { x: px1, y: py1 }
-              let to : @types.Point = { x: px2, y: py2 }
+              let from : @types.Point = { x: px1, y: py1, }
+              let to : @types.Point = { x: px2, y: py2, }
               grid.carve_line(from, to, @types.Corridor)
             }
           }
@@ -154,5 +155,5 @@ pub fn generate(config : HexGridConfig, rng : @types.RNG) -> HexGridResult {
       }
     }
   }
-  { grid, rooms, open_cells: open_count }
+  { grid, rooms, open_cells: open_count, }
 }

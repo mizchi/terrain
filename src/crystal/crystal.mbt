@@ -1,12 +1,12 @@
 ///|
 pub(all) struct CrystalConfig {
-  width : Int
-  height : Int
-  num_seeds : Int
-  growth_steps : Int
+  width : Int32
+  height : Int32
+  num_seeds : Int32
+  growth_steps : Int32
   axis_bias : Double
   connect_chance : Double
-  min_crystal_size : Int
+  min_crystal_size : Int32
 }
 
 ///|
@@ -33,12 +33,13 @@ fn crystal_rng_double(rng : @types.RNG) -> Double {
   (rng.next().reinterpret_as_int() & 0x7FFFFFFF).to_double() / 2147483647.0
 }
 
-///| Axis preference: 0=horizontal, 1=vertical, 2=diagonal-right, 3=diagonal-left
+///|
+/// Axis preference: 0=horizontal, 1=vertical, 2=diagonal-right, 3=diagonal-left
 priv struct Seed {
-  x : Int
-  y : Int
-  axis : Int
-  id : Int
+  x : Int32
+  y : Int32
+  axis : Int32
+  id : Int32
 }
 
 ///|
@@ -47,21 +48,21 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
   let h = config.height
   let grid = @types.Grid2D::make(w, h, @types.Wall)
   // Track which crystal owns each cell (-1 = none)
-  let owner : Array[Int] = Array::make(w * h, -1)
+  let owner : Array[Int32] = Array::make(w * h, -1)
   // Place seeds
   let seeds : Array[Seed] = []
   for i = 0; i < config.num_seeds; {
     let sx = rng.rand_range(3, w - 3)
     let sy = rng.rand_range(3, h - 3)
     let axis = rng.next_int(4)
-    let seed : Seed = { x: sx, y: sy, axis, id: i }
+    let seed : Seed = { x: sx, y: sy, axis, id: i, }
     seeds.push(seed)
     grid.set(sx, sy, @types.Floor)
     owner[sy * w + sx] = i
     continue i + 1
   }
   // Growth frontier for each crystal
-  let frontiers : Array[Array[(Int, Int)]] = []
+  let frontiers : Array[Array[(Int32, Int32)]] = []
   for i = 0; i < config.num_seeds; {
     ignore(i)
     frontiers.push([])
@@ -69,7 +70,7 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
   }
   // Initialize frontiers
   for s in seeds {
-    let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     for d in dirs {
       let nx = s.x + d.0
       let ny = s.y + d.1
@@ -105,27 +106,43 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
           // Horizontal preference
           let adx = if dx < 0 { -dx } else { dx }
           let ady = if dy < 0 { -dy } else { dy }
-          if adx >= ady { config.axis_bias } else { 1.0 - config.axis_bias }
+          if adx >= ady {
+            config.axis_bias
+          } else {
+            1.0 - config.axis_bias
+          }
         }
         1 => {
           // Vertical preference
           let adx = if dx < 0 { -dx } else { dx }
           let ady = if dy < 0 { -dy } else { dy }
-          if ady >= adx { config.axis_bias } else { 1.0 - config.axis_bias }
+          if ady >= adx {
+            config.axis_bias
+          } else {
+            1.0 - config.axis_bias
+          }
         }
         2 => {
           // Diagonal (top-left to bottom-right)
           let adx = if dx < 0 { -dx } else { dx }
           let ady = if dy < 0 { -dy } else { dy }
           let diff = if adx > ady { adx - ady } else { ady - adx }
-          if diff <= 1 { config.axis_bias } else { 1.0 - config.axis_bias }
+          if diff <= 1 {
+            config.axis_bias
+          } else {
+            1.0 - config.axis_bias
+          }
         }
         _ => {
           // Diagonal (top-right to bottom-left)
           let adx = if dx < 0 { -dx } else { dx }
           let ady = if dy < 0 { -dy } else { dy }
           let diff = if adx > ady { adx - ady } else { ady - adx }
-          if diff <= 1 { config.axis_bias } else { 1.0 - config.axis_bias }
+          if diff <= 1 {
+            config.axis_bias
+          } else {
+            1.0 - config.axis_bias
+          }
         }
       }
       let r = crystal_rng_double(rng)
@@ -134,12 +151,15 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
         grid.set(cx, cy, @types.Floor)
         owner[cy * w + cx] = seed.id
         // Add neighbors to frontier
-        let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         for d in dirs {
           let nx = cx + d.0
           let ny = cy + d.1
-          if nx >= 1 && nx < w - 1 && ny >= 1 && ny < h - 1 && owner[ny * w +
-          nx] < 0 {
+          if nx >= 1 &&
+            nx < w - 1 &&
+            ny >= 1 &&
+            ny < h - 1 &&
+            owner[ny * w + nx] < 0 {
             frontier.push((nx, ny))
           }
         }
@@ -149,11 +169,11 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
     continue _step + 1
   }
   // Compute bounding boxes for each crystal
-  let min_x : Array[Int] = Array::make(config.num_seeds, w)
-  let max_x : Array[Int] = Array::make(config.num_seeds, 0)
-  let min_y : Array[Int] = Array::make(config.num_seeds, h)
-  let max_y : Array[Int] = Array::make(config.num_seeds, 0)
-  let cell_count : Array[Int] = Array::make(config.num_seeds, 0)
+  let min_x : Array[Int32] = Array::make(config.num_seeds, w)
+  let max_x : Array[Int32] = Array::make(config.num_seeds, 0)
+  let min_y : Array[Int32] = Array::make(config.num_seeds, h)
+  let max_y : Array[Int32] = Array::make(config.num_seeds, 0)
+  let cell_count : Array[Int32] = Array::make(config.num_seeds, 0)
   for y in 0..<h {
     for x in 0..<w {
       let o = owner[y * w + x]
@@ -184,7 +204,7 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
         w: max_x[i] - min_x[i] + 1,
         h: max_y[i] - min_y[i] + 1,
       }
-      let room : @types.Room = { rect, id: rooms.length() }
+      let room : @types.Room = { rect, id: rooms.length(), }
       rooms.push(room)
     }
     continue i + 1
@@ -202,5 +222,5 @@ pub fn generate(config : CrystalConfig, rng : @types.RNG) -> CrystalResult {
     }
     continue i + 1
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

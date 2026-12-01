@@ -1,15 +1,15 @@
 ///|
 pub(all) struct VoronoiConfig {
-  width : Int
-  height : Int
-  num_seeds : Int
-  shrink : Int
+  width : Int32
+  height : Int32
+  num_seeds : Int32
+  shrink : Int32
   extra_edge_chance : Double
 }
 
 ///|
 pub fn VoronoiConfig::default() -> VoronoiConfig {
-  { width: 40, height: 20, num_seeds: 8, shrink: 1, extra_edge_chance: 0.2 }
+  { width: 40, height: 20, num_seeds: 8, shrink: 1, extra_edge_chance: 0.2, }
 }
 
 ///|
@@ -51,8 +51,8 @@ pub fn generate(config : VoronoiConfig, rng : @types.RNG) -> VoronoiResult {
       let my_region = region_map[y * config.width + x]
       // Check if near boundary (within shrink distance)
       let mut is_boundary = false
-      for dy in -config.shrink..=config.shrink {
-        for dx in -config.shrink..=config.shrink {
+      for dy in -config.shrink..<=config.shrink {
+        for dx in -config.shrink..<=config.shrink {
           let nx = x + dx
           let ny = y + dy
           if nx >= 0 &&
@@ -64,7 +64,7 @@ pub fn generate(config : VoronoiConfig, rng : @types.RNG) -> VoronoiResult {
           }
         }
       }
-      if not(is_boundary) {
+      if !is_boundary {
         grid.set(x, y, @types.Floor)
       }
     }
@@ -90,8 +90,8 @@ pub fn generate(config : VoronoiConfig, rng : @types.RNG) -> VoronoiResult {
         break
       }
     }
-    if not(in_mst) && rng.rand_bool(config.extra_edge_chance) {
-      edges.push({ from: a, to: b })
+    if !in_mst && rng.rand_bool(config.extra_edge_chance) {
+      edges.push({ from: a, to: b, })
     }
   }
   // Phase 8: Carve corridors for all edges
@@ -112,19 +112,20 @@ pub fn generate(config : VoronoiConfig, rng : @types.RNG) -> VoronoiResult {
   }
   grid.set(seeds[0].x, seeds[0].y, @types.Start)
   grid.set(seeds[goal_id].x, seeds[goal_id].y, @types.Goal)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn place_seeds(
-  config : VoronoiConfig,
-  rng : @types.RNG
-) -> Array[@types.Point] {
+fn place_seeds(config : VoronoiConfig, rng : @types.RNG) -> Array[@types.Point] {
   let seeds : Array[@types.Point] = []
   let min_dist = ((config.width + config.height) / config.num_seeds).clamp(
     min=3,
@@ -143,13 +144,13 @@ fn place_seeds(
           break
         }
       }
-      if not(too_close) {
-        seeds.push({ x, y })
+      if !too_close {
+        seeds.push({ x, y, })
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       // Fallback: place anywhere
       seeds.push({
         x: rng.rand_range(2, config.width - 2),
@@ -163,9 +164,9 @@ fn place_seeds(
 ///|
 fn compute_rooms(
   grid : @types.Grid2D,
-  region_map : Array[Int],
+  region_map : Array[Int32],
   seeds : Array[@types.Point],
-  config : VoronoiConfig
+  config : VoronoiConfig,
 ) -> Array[@types.Room] {
   let n = seeds.length()
   let rooms : Array[@types.Room] = []
@@ -197,7 +198,12 @@ fn compute_rooms(
     }
     if has_floor {
       rooms.push({
-        rect: { x: min_x, y: min_y, w: max_x - min_x + 1, h: max_y - min_y + 1 },
+        rect: {
+          x: min_x,
+          y: min_y,
+          w: max_x - min_x + 1,
+          h: max_y - min_y + 1,
+        },
         id: i,
       })
     }
@@ -207,14 +213,14 @@ fn compute_rooms(
 
 ///|
 fn find_adjacent_pairs(
-  region_map : Array[Int],
-  width : Int,
-  height : Int,
-  n : Int
-) -> Array[(Int, Int)] {
+  region_map : Array[Int32],
+  width : Int32,
+  height : Int32,
+  n : Int32,
+) -> Array[(Int32, Int32)] {
   // Use a flat boolean array to track seen pairs
   let seen = Array::make(n * n, false)
-  let pairs : Array[(Int, Int)] = []
+  let pairs : Array[(Int32, Int32)] = []
   for y in 0..<height {
     for x in 0..<width {
       let r = region_map[y * width + x]
@@ -227,7 +233,7 @@ fn find_adjacent_pairs(
         if r2 >= 0 && r2 != r {
           let a = r.min(r2)
           let b = r.max(r2)
-          if not(seen[a * n + b]) {
+          if !seen[a * n + b] {
             seen[a * n + b] = true
             pairs.push((a, b))
           }
@@ -239,7 +245,7 @@ fn find_adjacent_pairs(
         if r2 >= 0 && r2 != r {
           let a = r.min(r2)
           let b = r.max(r2)
-          if not(seen[a * n + b]) {
+          if !seen[a * n + b] {
             seen[a * n + b] = true
             pairs.push((a, b))
           }
@@ -253,8 +259,8 @@ fn find_adjacent_pairs(
 ///|
 fn prims_mst(
   seeds : Array[@types.Point],
-  adj : Array[(Int, Int)],
-  n : Int
+  adj : Array[(Int32, Int32)],
+  n : Int32,
 ) -> Array[@types.Edge] {
   if n <= 1 {
     return []
@@ -271,7 +277,7 @@ fn prims_mst(
     for pair in adj {
       let a = pair.0
       let b = pair.1
-      if in_tree[a] && not(in_tree[b]) {
+      if in_tree[a] && !in_tree[b] {
         let dist = abs(seeds[a].x - seeds[b].x) + abs(seeds[a].y - seeds[b].y)
         if dist < best_dist {
           best_dist = dist
@@ -279,7 +285,7 @@ fn prims_mst(
           best_to = b
           found = true
         }
-      } else if in_tree[b] && not(in_tree[a]) {
+      } else if in_tree[b] && !in_tree[a] {
         let dist = abs(seeds[a].x - seeds[b].x) + abs(seeds[a].y - seeds[b].y)
         if dist < best_dist {
           best_dist = dist
@@ -291,7 +297,7 @@ fn prims_mst(
     }
     if found {
       in_tree[best_to] = true
-      edges.push({ from: best_from, to: best_to })
+      edges.push({ from: best_from, to: best_to, })
       tree_size += 1
     } else {
       // No more reachable nodes via adjacency; connect nearest unreached node
@@ -301,7 +307,7 @@ fn prims_mst(
       for i in 0..<n {
         if in_tree[i] {
           for j in 0..<n {
-            if not(in_tree[j]) {
+            if !in_tree[j] {
               let dist = abs(seeds[i].x - seeds[j].x) +
                 abs(seeds[i].y - seeds[j].y)
               if dist < min_dist {
@@ -314,7 +320,7 @@ fn prims_mst(
         }
       }
       in_tree[min_to] = true
-      edges.push({ from: min_from, to: min_to })
+      edges.push({ from: min_from, to: min_to, })
       tree_size += 1
     }
   }

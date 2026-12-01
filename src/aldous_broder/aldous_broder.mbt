@@ -1,10 +1,10 @@
 ///|
 pub(all) struct AldousBroderConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -27,7 +27,7 @@ pub(all) struct AldousBroderResult {
 ///|
 pub fn generate(
   config : AldousBroderConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> AldousBroderResult {
   let w = if config.width % 2 == 0 { config.width - 1 } else { config.width }
   let h = if config.height % 2 == 0 { config.height - 1 } else { config.height }
@@ -46,7 +46,7 @@ pub fn generate(
   grid.set(cur_col * 2 + 1, cur_row * 2 + 1, @types.Corridor)
   let mut visited_count = 1
   // Directions in maze-cell coordinates
-  let dirs : Array[(Int, Int)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+  let dirs : Array[(Int32, Int32)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
   while visited_count < total_cells {
     // Pick a random cardinal direction
     let dir = rng.rand_pick(dirs)
@@ -55,7 +55,7 @@ pub fn generate(
     // Check bounds in maze coordinates
     if next_col >= 0 && next_col < maze_w && next_row >= 0 && next_row < maze_h {
       let next_idx = next_row * maze_w + next_col
-      if not(visited[next_idx]) {
+      if !visited[next_idx] {
         // Mark as visited and carve passage
         visited[next_idx] = true
         visited_count += 1
@@ -81,23 +81,23 @@ pub fn generate(
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn place_rooms(
   grid : @types.Grid2D,
-  w : Int,
-  h : Int,
+  w : Int32,
+  h : Int32,
   config : AldousBroderConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let maze_w = (w - 1) / 2
   let maze_h = (h - 1) / 2
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -105,7 +105,7 @@ fn place_rooms(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -119,9 +119,9 @@ fn place_rooms(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }

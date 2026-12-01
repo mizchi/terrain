@@ -1,11 +1,11 @@
 ///|
 pub(all) struct CellularConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   initial_fill : Double
-  iterations : Int
-  birth_threshold : Int
-  survival_threshold : Int
+  iterations : Int32
+  birth_threshold : Int32
+  survival_threshold : Int32
 }
 
 ///|
@@ -23,7 +23,7 @@ pub fn CellularConfig::default() -> CellularConfig {
 ///|
 pub(all) struct CellularResult {
   grid : @types.Grid2D
-  iterations_run : Int
+  iterations_run : Int32
 }
 
 ///|
@@ -49,14 +49,12 @@ pub fn generate(config : CellularConfig, rng : @types.RNG) -> CellularResult {
           if walls < config.birth_threshold {
             grid.set(x, y, @types.Floor)
           }
-        } else {
           // Death rule
-          if walls >= config.survival_threshold {
-            grid.set(x, y, @types.Wall)
-          }
+        } else if walls >= config.survival_threshold {
+          grid.set(x, y, @types.Wall)
         }
       }
     }
   }
-  { grid, iterations_run: config.iterations }
+  { grid, iterations_run: config.iterations, }
 }

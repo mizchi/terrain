@@ -1,15 +1,15 @@
 ///|
 pub(all) struct ZigguratConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_levels : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_levels : Int32
   room_chance : Double
 }
 
 ///|
 pub fn ZigguratConfig::default() -> ZigguratConfig {
-  { width: 48, height: 48, max_height: 8, num_levels: 4, room_chance: 0.3 }
+  { width: 48, height: 48, max_height: 8, num_levels: 4, room_chance: 0.3, }
 }
 
 ///|
@@ -52,7 +52,7 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
     }
     let layer_height = (level + 1) * height_step
     let clamped_height = layer_height.min(config.max_height)
-    let rect : @types.Rect = { x: lx, y: ly, w: lw, h: lh }
+    let rect : @types.Rect = { x: lx, y: ly, w: lw, h: lh, }
     layer_rects.push(rect)
     // Fill this layer: floor with the layer's height
     for dy in 0..<lh {
@@ -137,7 +137,7 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
     // Try to place several rooms on this level
     let room_attempts = rng.rand_range(2, 5)
     for _ in 0..<room_attempts {
-      if not(rng.rand_bool(config.room_chance)) {
+      if !rng.rand_bool(config.room_chance) {
         continue
       }
       let rw = rng.rand_range(3, (interior_w / 2).max(4))
@@ -148,7 +148,7 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
         continue
       }
       // Check no overlap with existing rooms
-      let room_rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let room_rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for existing in rooms {
         let expanded : @types.Rect = {
@@ -162,7 +162,7 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         // Carve the room with walls around it
         for dy in 0..<rh {
           for dx in 0..<rw {
@@ -197,7 +197,7 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
           let dy = rng.rand_range(1, rh - 1)
           place_stair(grid, rx + rw - 1, ry + dy)
         }
-        rooms.push({ rect: room_rect, id: room_id })
+        rooms.push({ rect: room_rect, id: room_id, })
         room_id += 1
       }
     }
@@ -225,7 +225,7 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
         }
       }
     }
-    rooms.push({ rect: chamber_rect, id: room_id })
+    rooms.push({ rect: chamber_rect, id: room_id, })
     room_id += 1
     // Place Goal at the center of the top chamber
     grid.set(cx, cy, @types.Goal)
@@ -238,18 +238,18 @@ pub fn generate(config : ZigguratConfig, rng : @types.RNG) -> ZigguratResult {
     grid.set_height(start_x, start_y, height_step.min(config.max_height))
   }
   ignore(room_id)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn place_stair(grid : @types.HeightGrid, x : Int, y : Int) -> Unit {
+fn place_stair(grid : @types.HeightGrid, x : Int32, y : Int32) -> Unit {
   if grid.in_bounds(x, y) {
     grid.set(x, y, @types.Door)
   }
 }
 
 ///|
-fn ensure_stair_access(grid : @types.HeightGrid, x : Int, y : Int) -> Unit {
+fn ensure_stair_access(grid : @types.HeightGrid, x : Int32, y : Int32) -> Unit {
   if grid.in_bounds(x, y) && grid.get(x, y) == @types.Wall {
     grid.set(x, y, @types.Floor)
   }

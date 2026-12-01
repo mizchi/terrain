@@ -1,10 +1,10 @@
 ///|
 pub(all) struct BinaryTreeConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -27,7 +27,7 @@ pub(all) struct BinaryTreeResult {
 ///|
 pub fn generate(
   config : BinaryTreeConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> BinaryTreeResult {
   let w = if config.width % 2 == 0 { config.width - 1 } else { config.width }
   let h = if config.height % 2 == 0 { config.height - 1 } else { config.height }
@@ -62,7 +62,7 @@ pub fn generate(
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -70,7 +70,7 @@ pub fn generate(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -84,9 +84,9 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -94,5 +94,5 @@ pub fn generate(
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

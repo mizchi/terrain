@@ -1,14 +1,14 @@
 ///|
 pub(all) struct SokobanConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
-  blocks_per_room : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
+  blocks_per_room : Int32
 }
 
 ///|
 pub fn SokobanConfig::default() -> SokobanConfig {
-  { width: 40, height: 30, num_rooms: 6, blocks_per_room: 3 }
+  { width: 40, height: 30, num_rooms: 6, blocks_per_room: 3, }
 }
 
 ///|
@@ -17,11 +17,12 @@ pub(all) struct SokobanResult {
   rooms : Array[@types.Room]
 }
 
-///| Try to place a room without overlapping existing rooms
+///|
+/// Try to place a room without overlapping existing rooms
 fn try_place_room(
   rooms : Array[@types.Room],
   config : SokobanConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> @types.Room? {
   let min_size = 5
   let max_size = 8
@@ -30,7 +31,7 @@ fn try_place_room(
     let rh = rng.rand_range(min_size, max_size + 1)
     let rx = rng.rand_range(1, config.width - rw - 1)
     let ry = rng.rand_range(1, config.height - rh - 1)
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     let mut overlaps = false
     for existing in rooms {
       let padded : @types.Rect = {
@@ -44,28 +45,30 @@ fn try_place_room(
         break
       }
     }
-    if not(overlaps) {
-      return Some({ rect, id: rooms.length() })
+    if !overlaps {
+      return Some({ rect, id: rooms.length(), })
     }
   }
   None
 }
 
-///| Connect two rooms with a narrow corridor (width=1)
+///|
+/// Connect two rooms with a narrow corridor (width=1)
 fn carve_narrow_corridor(
   grid : @types.Grid2D,
   from : @types.Point,
-  to : @types.Point
+  to : @types.Point,
 ) -> Unit {
   grid.carve_l_corridor(from, to, @types.Corridor)
 }
 
-///| Place wall blocks inside a room as pushable obstacles
+///|
+/// Place wall blocks inside a room as pushable obstacles
 fn place_blocks(
   grid : @types.Grid2D,
   room : @types.Room,
-  count : Int,
-  rng : @types.RNG
+  count : Int32,
+  rng : @types.RNG,
 ) -> Unit {
   let inner_x_min = room.rect.x + 1
   let inner_x_max = room.rect.x + room.rect.w - 2
@@ -93,19 +96,20 @@ fn place_blocks(
   }
 }
 
-///| Place goal tiles in alcoves (corners of rooms)
+///|
+/// Place goal tiles in alcoves (corners of rooms)
 fn place_goals_in_alcoves(
   grid : @types.Grid2D,
   room : @types.Room,
-  count : Int,
-  rng : @types.RNG
+  count : Int32,
+  rng : @types.RNG,
 ) -> Unit {
   // Candidate alcove positions: corners of the room interior
   let corners : Array[@types.Point] = [
-    { x: room.rect.x + 1, y: room.rect.y + 1 },
-    { x: room.rect.x + room.rect.w - 2, y: room.rect.y + 1 },
-    { x: room.rect.x + 1, y: room.rect.y + room.rect.h - 2 },
-    { x: room.rect.x + room.rect.w - 2, y: room.rect.y + room.rect.h - 2 },
+    { x: room.rect.x + 1, y: room.rect.y + 1, },
+    { x: room.rect.x + room.rect.w - 2, y: room.rect.y + 1, },
+    { x: room.rect.x + 1, y: room.rect.y + room.rect.h - 2, },
+    { x: room.rect.x + room.rect.w - 2, y: room.rect.y + room.rect.h - 2, },
   ]
   rng.rand_shuffle(corners)
   let mut placed = 0
@@ -113,7 +117,8 @@ fn place_goals_in_alcoves(
     if placed >= count {
       break
     }
-    if grid.in_bounds(corner.x, corner.y) && grid.get(corner.x, corner.y) == @types.Floor {
+    if grid.in_bounds(corner.x, corner.y) &&
+      grid.get(corner.x, corner.y) == @types.Floor {
       grid.set(corner.x, corner.y, @types.Goal)
       placed += 1
     }
@@ -154,5 +159,5 @@ pub fn generate(config : SokobanConfig, rng : @types.RNG) -> SokobanResult {
     let start = rooms[0].rect.center()
     grid.set(start.x, start.y, @types.Start)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
