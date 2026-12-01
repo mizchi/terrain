@@ -1,13 +1,13 @@
 ///|
 pub(all) struct RingConfig {
-  width : Int
-  height : Int
-  ring_padding : Int
-  num_rooms : Int
-  room_min_size : Int
-  room_max_size : Int
-  num_shortcuts : Int
-  shortcut_width : Int
+  width : Int32
+  height : Int32
+  ring_padding : Int32
+  num_rooms : Int32
+  room_min_size : Int32
+  room_max_size : Int32
+  num_shortcuts : Int32
+  shortcut_width : Int32
 }
 
 ///|
@@ -31,10 +31,16 @@ pub(all) struct RingResult {
 }
 
 ///|
-fn carve_horizontal(grid : @types.Grid2D, y : Int, x1 : Int, x2 : Int, tile : @types.Tile) -> Unit {
+fn carve_horizontal(
+  grid : @types.Grid2D,
+  y : Int32,
+  x1 : Int32,
+  x2 : Int32,
+  tile : @types.Tile,
+) -> Unit {
   let start = if x1 < x2 { x1 } else { x2 }
   let end = if x1 > x2 { x1 } else { x2 }
-  for x in start..=end {
+  for x in start..<=end {
     if grid.in_bounds(x, y) {
       grid.set(x, y, tile)
     }
@@ -42,10 +48,16 @@ fn carve_horizontal(grid : @types.Grid2D, y : Int, x1 : Int, x2 : Int, tile : @t
 }
 
 ///|
-fn carve_vertical(grid : @types.Grid2D, x : Int, y1 : Int, y2 : Int, tile : @types.Tile) -> Unit {
+fn carve_vertical(
+  grid : @types.Grid2D,
+  x : Int32,
+  y1 : Int32,
+  y2 : Int32,
+  tile : @types.Tile,
+) -> Unit {
   let start = if y1 < y2 { y1 } else { y2 }
   let end = if y1 > y2 { y1 } else { y2 }
-  for y in start..=end {
+  for y in start..<=end {
     if grid.in_bounds(x, y) {
       grid.set(x, y, tile)
     }
@@ -75,19 +87,19 @@ pub fn generate(config : RingConfig, rng : @types.RNG) -> RingResult {
   let ring_points : Array[@types.Point] = []
   // Top edge points (excluding corners)
   for x in (ring_left + 2)..<(ring_right - 1) {
-    ring_points.push({ x, y: ring_top })
+    ring_points.push({ x, y: ring_top, })
   }
   // Bottom edge points
   for x in (ring_left + 2)..<(ring_right - 1) {
-    ring_points.push({ x, y: ring_bottom })
+    ring_points.push({ x, y: ring_bottom, })
   }
   // Left edge points
   for y in (ring_top + 2)..<(ring_bottom - 1) {
-    ring_points.push({ x: ring_left, y })
+    ring_points.push({ x: ring_left, y, })
   }
   // Right edge points
   for y in (ring_top + 2)..<(ring_bottom - 1) {
-    ring_points.push({ x: ring_right, y })
+    ring_points.push({ x: ring_right, y, })
   }
   // Shuffle and pick room attachment points
   rng.rand_shuffle(ring_points)
@@ -126,7 +138,12 @@ pub fn generate(config : RingConfig, rng : @types.RNG) -> RingResult {
       continue
     }
     // Check overlap with existing rooms
-    let room_rect : @types.Rect = { x: room_x, y: room_y, w: room_w, h: room_h }
+    let room_rect : @types.Rect = {
+      x: room_x,
+      y: room_y,
+      w: room_w,
+      h: room_h,
+    }
     let mut overlaps = false
     for existing in rooms {
       if room_rect.intersects(existing.rect) {
@@ -146,12 +163,12 @@ pub fn generate(config : RingConfig, rng : @types.RNG) -> RingResult {
     // Carve corridor from door to attachment point if needed
     if door_x != attach.x || door_y != attach.y {
       grid.carve_line(
-        { x: door_x, y: door_y },
-        { x: attach.x, y: attach.y },
+        { x: door_x, y: door_y, },
+        { x: attach.x, y: attach.y, },
         @types.Corridor,
       )
     }
-    rooms.push({ rect: room_rect, id: rooms.length() })
+    rooms.push({ rect: room_rect, id: rooms.length(), })
   }
   // Add shortcut corridors across the ring (Dark Souls style)
   for _ in 0..<config.num_shortcuts {
@@ -179,5 +196,5 @@ pub fn generate(config : RingConfig, rng : @types.RNG) -> RingResult {
   // Place Start and Goal on opposite sides of the ring
   grid.set(ring_left, ring_top, @types.Start)
   grid.set(ring_right, ring_bottom, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

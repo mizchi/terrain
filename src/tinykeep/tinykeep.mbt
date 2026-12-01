@@ -1,13 +1,13 @@
 ///|
 pub(all) struct TinyKeepConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
-  room_min_size : Int
-  room_max_size : Int
-  main_room_threshold : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
+  room_min_size : Int32
+  room_max_size : Int32
+  main_room_threshold : Int32
   extra_edge_chance : Double
-  separation_iterations : Int
+  separation_iterations : Int32
 }
 
 ///|
@@ -33,10 +33,10 @@ pub(all) struct TinyKeepResult {
 
 ///|
 priv struct RoomData {
-  mut x : Int
-  mut y : Int
-  w : Int
-  h : Int
+  mut x : Int32
+  mut y : Int32
+  w : Int32
+  h : Int32
   mut is_main : Bool
 }
 
@@ -53,7 +53,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
     let radius = config.width.min(config.height) / 4
     let rx = cx + rng.rand_range(-radius, radius + 1)
     let ry = cy + rng.rand_range(-radius, radius + 1)
-    scatter.push({ x: rx - w / 2, y: ry - h / 2, w, h, is_main: false })
+    scatter.push({ x: rx - w / 2, y: ry - h / 2, w, h, is_main: false, })
   }
   // Phase 2: Separation steering
   for _ in 0..<config.separation_iterations {
@@ -77,8 +77,16 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
           let cyi = scatter[i].y + scatter[i].h / 2
           let cxj = scatter[j].x + scatter[j].w / 2
           let cyj = scatter[j].y + scatter[j].h / 2
-          if cxi <= cxj { dx -= 1 } else { dx += 1 }
-          if cyi <= cyj { dy -= 1 } else { dy += 1 }
+          if cxi <= cxj {
+            dx -= 1
+          } else {
+            dx += 1
+          }
+          if cyi <= cyj {
+            dy -= 1
+          } else {
+            dy += 1
+          }
         }
       }
       if dx != 0 || dy != 0 {
@@ -87,7 +95,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
         any_moved = true
       }
     }
-    if not(any_moved) {
+    if !any_moved {
       break
     }
   }
@@ -103,7 +111,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
     }
   }
   // Collect main rooms
-  let main_rooms : Array[Int] = []
+  let main_rooms : Array[Int32] = []
   for i in 0..<scatter.length() {
     if scatter[i].is_main {
       main_rooms.push(i)
@@ -112,7 +120,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
   // Need at least 2 main rooms
   if main_rooms.length() < 2 {
     // Promote largest rooms
-    let sizes : Array[(Int, Int)] = []
+    let sizes : Array[(Int32, Int32)] = []
     for i in 0..<scatter.length() {
       sizes.push((scatter[i].w * scatter[i].h, i))
     }
@@ -150,8 +158,8 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
           break
         }
       }
-      if not(already) && rng.rand_bool(config.extra_edge_chance) {
-        edges.push({ from: a, to: b })
+      if !already && rng.rand_bool(config.extra_edge_chance) {
+        edges.push({ from: a, to: b, })
       }
     }
   }
@@ -163,7 +171,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
   for i in main_rooms {
     let rect = to_rect(scatter[i])
     grid.fill_rect(rect, @types.Floor)
-    rooms.push({ rect, id: room_id })
+    rooms.push({ rect, id: room_id, })
     room_id += 1
   }
   // Carve corridors
@@ -190,7 +198,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
     }
     if touches_corridor {
       grid.fill_rect(rect, @types.Floor)
-      rooms.push({ rect, id: room_id })
+      rooms.push({ rect, id: room_id, })
       room_id += 1
     }
   }
@@ -201,7 +209,7 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
       if e.from == main_rooms[i] {
         for j in 0..<rooms.length().min(main_rooms.length()) {
           if e.to == main_rooms[j] {
-            result_edges.push({ from: i, to: j })
+            result_edges.push({ from: i, to: j, })
           }
         }
       }
@@ -216,33 +224,43 @@ pub fn generate(config : TinyKeepConfig, rng : @types.RNG) -> TinyKeepResult {
     let gc = rooms[rooms.length() - 1].rect.center()
     grid.set(gc.x, gc.y, @types.Goal)
   }
-  { grid, rooms, edges: result_edges }
+  { grid, rooms, edges: result_edges, }
 }
 
 ///|
 fn to_rect(r : RoomData) -> @types.Rect {
-  { x: r.x, y: r.y, w: r.w, h: r.h }
+  { x: r.x, y: r.y, w: r.w, h: r.h, }
 }
 
 ///|
 fn rect_center(r : RoomData) -> @types.Point {
-  { x: r.x + r.w / 2, y: r.y + r.h / 2 }
+  { x: r.x + r.w / 2, y: r.y + r.h / 2, }
 }
 
 ///|
-fn sign(x : Int) -> Int {
-  if x > 0 { 1 } else if x < 0 { -1 } else { 0 }
+fn sign(x : Int32) -> Int32 {
+  if x > 0 {
+    1
+  } else if x < 0 {
+    -1
+  } else {
+    0
+  }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
 fn build_mst(
   scatter : Array[RoomData],
-  main_rooms : Array[Int]
+  main_rooms : Array[Int32],
 ) -> Array[@types.Edge] {
   let n = main_rooms.length()
   if n <= 1 {
@@ -257,7 +275,7 @@ fn build_mst(
     let mut best_from = 0
     let mut best_to = 0
     for i in 0..<n {
-      if not(in_tree[i]) {
+      if !in_tree[i] {
         continue
       }
       for j in 0..<n {
@@ -277,7 +295,7 @@ fn build_mst(
       }
     }
     in_tree[best_to] = true
-    edges.push({ from: main_rooms[best_from], to: main_rooms[best_to] })
+    edges.push({ from: main_rooms[best_from], to: main_rooms[best_to], })
     tree_size += 1
   }
   edges

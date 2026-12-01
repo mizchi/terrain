@@ -1,27 +1,33 @@
 ///|
 pub(all) struct PercolationConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   open_chance : Double
-  widen : Int
-  min_component_size : Int
+  widen : Int32
+  min_component_size : Int32
 }
 
 ///|
 pub fn PercolationConfig::default() -> PercolationConfig {
-  { width: 50, height: 25, open_chance: 0.55, widen: 1, min_component_size: 10 }
+  {
+    width: 50,
+    height: 25,
+    open_chance: 0.55,
+    widen: 1,
+    min_component_size: 10,
+  }
 }
 
 ///|
 pub(all) struct PercolationResult {
   grid : @types.Grid2D
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
 pub fn generate(
   config : PercolationConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> PercolationResult {
   let w = config.width
   let h = config.height
@@ -35,9 +41,9 @@ pub fn generate(
     }
   }
   // Step 2: Label connected components using flood fill
-  let labels : Array[Int] = Array::make(w * h, -1)
+  let labels : Array[Int32] = Array::make(w * h, -1)
   let mut next_label = 0
-  let component_sizes : Array[Int] = []
+  let component_sizes : Array[Int32] = []
   for y in 0..<h {
     for x in 0..<w {
       if grid.get(x, y) == @types.Floor && labels[y * w + x] == -1 {
@@ -45,7 +51,7 @@ pub fn generate(
         let label = next_label
         next_label = next_label + 1
         component_sizes.push(0)
-        let queue : Array[(Int, Int)] = [(x, y)]
+        let queue : Array[(Int32, Int32)] = [(x, y)]
         labels[y * w + x] = label
         let mut head = 0
         while head < queue.length() {
@@ -54,7 +60,7 @@ pub fn generate(
           let px = pos.0
           let py = pos.1
           component_sizes[label] = component_sizes[label] + 1
-          let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+          let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
           for d in dirs {
             let nx = px + d.0
             let ny = py + d.1
@@ -89,7 +95,9 @@ pub fn generate(
   let mut best_label = -1
   let mut best_size = 0
   for i in 0..<next_label {
-    if touches_top[i] && touches_bottom[i] && component_sizes[i] >= config.min_component_size {
+    if touches_top[i] &&
+      touches_bottom[i] &&
+      component_sizes[i] >= config.min_component_size {
       if component_sizes[i] > best_size {
         best_size = component_sizes[i]
         best_label = i
@@ -120,8 +128,8 @@ pub fn generate(
     for y in 0..<h {
       for x in 0..<w {
         if original.get(x, y) == @types.Floor {
-          for dy in -(config.widen)..=(config.widen) {
-            for dx in -(config.widen)..=(config.widen) {
+          for dy in -config.widen..<=config.widen {
+            for dx in -config.widen..<=config.widen {
               let nx = x + dx
               let ny = y + dy
               if grid.in_bounds(nx, ny) {
@@ -142,5 +150,5 @@ pub fn generate(
       }
     }
   }
-  { grid, open_cells }
+  { grid, open_cells, }
 }

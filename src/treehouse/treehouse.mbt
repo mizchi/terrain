@@ -1,15 +1,15 @@
 ///|
 pub(all) struct TreehouseConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_trees : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_trees : Int32
   bridge_chance : Double
 }
 
 ///|
 pub fn TreehouseConfig::default() -> TreehouseConfig {
-  { width: 48, height: 48, max_height: 8, num_trees: 8, bridge_chance: 0.5 }
+  { width: 48, height: 48, max_height: 8, num_trees: 8, bridge_chance: 0.5, }
 }
 
 ///|
@@ -38,14 +38,14 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
   }
   // Tree data
   let tree_centers : Array[@types.Point] = []
-  let tree_heights : Array[Int] = []
+  let tree_heights : Array[Int32] = []
   let platform_rects : Array[@types.Rect] = []
   let mut room_id = 0
   // Place trees
   for _i in 0..<config.num_trees {
     let mut placed = false
     let mut attempts = 0
-    while not(placed) && attempts < 200 {
+    while !placed && attempts < 200 {
       attempts += 1
       let cx = rng.rand_range(5, w - 5)
       let cy = rng.rand_range(5, h - 5)
@@ -59,13 +59,16 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
           break
         }
       }
-      if not(too_close) {
-        let tree_h = rng.rand_range(config.max_height - 2, config.max_height + 1)
-        tree_centers.push({ x: cx, y: cy })
+      if !too_close {
+        let tree_h = rng.rand_range(
+          config.max_height - 2,
+          config.max_height + 1,
+        )
+        tree_centers.push({ x: cx, y: cy, })
         tree_heights.push(tree_h)
         // Draw tree trunk (2x2 Wall column at full height)
-        for dy in -1..=0 {
-          for dx in -1..=0 {
+        for dy in -1..<=0 {
+          for dx in -1..<=0 {
             let tx = cx + dx
             let ty = cy + dy
             if tx >= 0 && tx < w && ty >= 0 && ty < h {
@@ -76,8 +79,8 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
         }
         // Draw canopy (irregular circle around trunk at high height)
         let canopy_r = rng.rand_range(2, 4)
-        for dy in -canopy_r..=canopy_r {
-          for dx in -canopy_r..=canopy_r {
+        for dy in -canopy_r..<=canopy_r {
+          for dx in -canopy_r..<=canopy_r {
             let dist_sq = dx * dx + dy * dy
             if dist_sq <= canopy_r * canopy_r {
               let px = cx + dx
@@ -102,14 +105,16 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
         let plat_x = cx + plat_dir_x * 2 - plat_w / 2
         let plat_y = cy + plat_dir_y * 2 - plat_h / 2
         let plat_height = rng.rand_range(tree_h / 2, tree_h - 1)
-        let rect : @types.Rect = { x: plat_x, y: plat_y, w: plat_w, h: plat_h }
+        let rect : @types.Rect = { x: plat_x, y: plat_y, w: plat_w, h: plat_h, }
         // Draw platform
         for py in plat_y..<(plat_y + plat_h) {
           for px in plat_x..<(plat_x + plat_w) {
             if px >= 0 && px < w && py >= 0 && py < h {
               // Platform border is wall, interior is floor
-              let is_border = px == plat_x || px == plat_x + plat_w - 1 ||
-                py == plat_y || py == plat_y + plat_h - 1
+              let is_border = px == plat_x ||
+                px == plat_x + plat_w - 1 ||
+                py == plat_y ||
+                py == plat_y + plat_h - 1
               if is_border {
                 grid.set(px, py, @types.Wall)
                 grid.set_height(px, py, plat_height)
@@ -137,7 +142,7 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
           grid.set_height(door_x, door_y, plat_height)
         }
         platform_rects.push(rect)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
         placed = true
       }
@@ -156,12 +161,12 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
       min_dist[i] = d
       min_edge[i] = 0
     }
-    let mst_edges : Array[(Int, Int)] = []
+    let mst_edges : Array[(Int32, Int32)] = []
     for _iter in 1..<n {
       let mut best = -1
       let mut best_d = 999999
       for j in 0..<n {
-        if not(in_mst[j]) && min_dist[j] < best_d {
+        if !in_mst[j] && min_dist[j] < best_d {
           best_d = min_dist[j]
           best = j
         }
@@ -172,7 +177,7 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
       in_mst[best] = true
       mst_edges.push((min_edge[best], best))
       for j in 0..<n {
-        if not(in_mst[j]) {
+        if !in_mst[j] {
           let d = dist_sq(tree_centers[best], tree_centers[j])
           if d < min_dist[j] {
             min_dist[j] = d
@@ -209,7 +214,7 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
             break
           }
         }
-        if not(is_mst) && rng.rand_bool(config.bridge_chance) {
+        if !is_mst && rng.rand_bool(config.bridge_chance) {
           let from_rect = platform_rects[i]
           let to_rect = platform_rects[j]
           let from_c = from_rect.center()
@@ -240,7 +245,7 @@ pub fn generate(config : TreehouseConfig, rng : @types.RNG) -> TreehouseResult {
     let gy = goal_c.y.max(0).min(h - 1)
     grid.set(gx, gy, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -248,10 +253,10 @@ fn build_rope_bridge(
   grid : @types.HeightGrid,
   from : @types.Point,
   to : @types.Point,
-  from_h : Int,
-  to_h : Int,
-  w : Int,
-  h : Int
+  from_h : Int32,
+  to_h : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   // L-shaped corridor bridge
   let mut x = from.x
@@ -268,12 +273,11 @@ fn build_rope_bridge(
       // Rope bridge sags in the middle
       let mid_sag = 1
       let sag = if t > 0.3 && t < 0.7 { mid_sag } else { 0 }
-      let bridge_h = from_h +
-        ((to_h - from_h).to_double() * t).to_int() -
-        sag
+      let bridge_h = from_h + ((to_h - from_h).to_double() * t).to_int() - sag
       let bridge_h_clamped = bridge_h.max(1)
       let cur = grid.get(x, y)
-      if cur == @types.Empty || (cur == @types.Floor && grid.get_height(x, y) == 0) {
+      if cur == @types.Empty ||
+        (cur == @types.Floor && grid.get_height(x, y) == 0) {
         grid.set(x, y, @types.Corridor)
         grid.set_height(x, y, bridge_h_clamped)
       }
@@ -287,12 +291,11 @@ fn build_rope_bridge(
       let t = step.to_double() / total_steps.to_double()
       let mid_sag = 1
       let sag = if t > 0.3 && t < 0.7 { mid_sag } else { 0 }
-      let bridge_h = from_h +
-        ((to_h - from_h).to_double() * t).to_int() -
-        sag
+      let bridge_h = from_h + ((to_h - from_h).to_double() * t).to_int() - sag
       let bridge_h_clamped = bridge_h.max(1)
       let cur = grid.get(x, y)
-      if cur == @types.Empty || (cur == @types.Floor && grid.get_height(x, y) == 0) {
+      if cur == @types.Empty ||
+        (cur == @types.Floor && grid.get_height(x, y) == 0) {
         grid.set(x, y, @types.Corridor)
         grid.set_height(x, y, bridge_h_clamped)
       }
@@ -303,19 +306,23 @@ fn build_rope_bridge(
 }
 
 ///|
-fn dist_sq(a : @types.Point, b : @types.Point) -> Int {
+fn dist_sq(a : @types.Point, b : @types.Point) -> Int32 {
   let dx = a.x - b.x
   let dy = a.y - b.y
   dx * dx + dy * dy
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn isqrt(n : Int) -> Int {
+fn isqrt(n : Int32) -> Int32 {
   if n <= 0 {
     return 0
   }

@@ -1,13 +1,13 @@
 ///|
 pub(all) struct DeadCellsConfig {
-  width : Int
-  height : Int
-  path_length : Int
-  max_branches : Int
+  width : Int32
+  height : Int32
+  path_length : Int32
+  max_branches : Int32
   branch_chance : Double
   shortcut_chance : Double
-  biome_min_size : Int
-  biome_max_size : Int
+  biome_min_size : Int32
+  biome_max_size : Int32
 }
 
 ///|
@@ -30,25 +30,27 @@ pub(all) struct DeadCellsResult {
   rooms : Array[@types.Room]
 }
 
-///| A biome node in the directed graph.
+///|
+/// A biome node in the directed graph.
 priv struct BiomeNode {
-  col : Int
-  row : Int
-  mut biome_w : Int
-  mut biome_h : Int
-  connections : Array[Int]
+  col : Int32
+  row : Int32
+  mut biome_w : Int32
+  mut biome_h : Int32
+  connections : Array[Int32]
 }
 
-///| Phase 1: Build a directed graph of biome nodes with branching paths.
+///|
+/// Phase 1: Build a directed graph of biome nodes with branching paths.
 fn build_biome_graph(
-  path_length : Int,
-  max_branches : Int,
+  path_length : Int32,
+  max_branches : Int32,
   branch_chance : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[BiomeNode] {
   let nodes : Array[BiomeNode] = []
   // Grid tracking which (col, row) slots are occupied: index = row * path_length + col
-  let occupied : Array[Int] = Array::make(path_length * max_branches, -1)
+  let occupied : Array[Int32] = Array::make(path_length * max_branches, -1)
   // -1 = unoccupied, otherwise node index
   // Start node at col=0, row=max_branches/2
   let start_row = max_branches / 2
@@ -62,10 +64,10 @@ fn build_biome_graph(
   nodes.push(start_node)
   occupied[start_row * path_length + 0] = 0
   // For each column, track which nodes are at the frontier
-  let frontier : Array[Int] = [0]
+  let frontier : Array[Int32] = [0]
   // node indices at current frontier
   for col in 1..<path_length {
-    let next_frontier : Array[Int] = []
+    let next_frontier : Array[Int32] = []
     for node_idx in frontier {
       let node = nodes[node_idx]
       // Main path: always continue forward in same row
@@ -116,7 +118,7 @@ fn build_biome_graph(
                 break
               }
             }
-            if not(already_connected) {
+            if !already_connected {
               node.connections.push(existing_idx)
             }
           }
@@ -153,12 +155,13 @@ fn build_biome_graph(
   nodes
 }
 
-///| Phase 2: Assign sizes to each biome node.
+///|
+/// Phase 2: Assign sizes to each biome node.
 fn assign_biome_sizes(
   nodes : Array[BiomeNode],
-  biome_min_size : Int,
-  biome_max_size : Int,
-  rng : @types.RNG
+  biome_min_size : Int32,
+  biome_max_size : Int32,
+  rng : @types.RNG,
 ) -> Unit {
   for node in nodes {
     node.biome_w = rng.rand_range(biome_min_size, biome_max_size + 1)
@@ -166,13 +169,14 @@ fn assign_biome_sizes(
   }
 }
 
-///| Phase 3: Add shortcut connections (LockedDoor connections skipping columns).
+///|
+/// Phase 3: Add shortcut connections (LockedDoor connections skipping columns).
 fn add_shortcuts(
   nodes : Array[BiomeNode],
   shortcut_chance : Double,
-  rng : @types.RNG
-) -> Array[(Int, Int)] {
-  let shortcuts : Array[(Int, Int)] = []
+  rng : @types.RNG,
+) -> Array[(Int32, Int32)] {
+  let shortcuts : Array[(Int32, Int32)] = []
   for i, node in nodes {
     // Only consider shortcuts that skip at least one column
     for j, target in nodes {
@@ -188,7 +192,7 @@ fn add_shortcuts(
               break
             }
           }
-          if not(already) {
+          if !already {
             shortcuts.push((i, j))
           }
         }
@@ -198,11 +202,12 @@ fn add_shortcuts(
   shortcuts
 }
 
-///| Phase 4: Layout biome rooms on the grid and render.
+///|
+/// Phase 4: Layout biome rooms on the grid and render.
 fn render_dead_cells_grid(
   nodes : Array[BiomeNode],
-  shortcuts : Array[(Int, Int)],
-  config : DeadCellsConfig
+  shortcuts : Array[(Int32, Int32)],
+  config : DeadCellsConfig,
 ) -> (@types.Grid2D, Array[@types.Room]) {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
@@ -211,7 +216,7 @@ fn render_dead_cells_grid(
   let col_width = config.width / config.path_length
   let row_height = config.height / config.max_branches
   // Store computed positions
-  let positions : Array[(Int, Int, Int, Int)] = []
+  let positions : Array[(Int32, Int32, Int32, Int32)] = []
   // (px, py, pw, ph)
   for node in nodes {
     let area_x = node.col * col_width
@@ -230,9 +235,9 @@ fn render_dead_cells_grid(
     let py = pos.1
     let pw = pos.2
     let ph = pos.3
-    let rect : @types.Rect = { x: px, y: py, w: pw, h: ph }
+    let rect : @types.Rect = { x: px, y: py, w: pw, h: ph, }
     grid.fill_rect(rect, @types.Floor)
-    rooms.push({ rect, id: i })
+    rooms.push({ rect, id: i, })
   }
   // Draw corridors between connected nodes
   for i, node in nodes {
@@ -243,8 +248,8 @@ fn render_dead_cells_grid(
       let dst_pos = positions[conn_idx]
       let dst_cx = dst_pos.0 + dst_pos.2 / 2
       let dst_cy = dst_pos.1 + dst_pos.3 / 2
-      let from : @types.Point = { x: src_cx, y: src_cy }
-      let to : @types.Point = { x: dst_cx, y: dst_cy }
+      let from : @types.Point = { x: src_cx, y: src_cy, }
+      let to : @types.Point = { x: dst_cx, y: dst_cy, }
       grid.carve_l_corridor(from, to, @types.Corridor)
       // Place Door at the midpoint to indicate direction
       let mid_x = (src_cx + dst_cx) / 2
@@ -264,9 +269,9 @@ fn render_dead_cells_grid(
     let src_cy = src_pos.1 + src_pos.3 / 2
     let dst_cx = dst_pos.0 + dst_pos.2 / 2
     let dst_cy = dst_pos.1 + dst_pos.3 / 2
-    let from : @types.Point = { x: src_cx, y: src_cy }
-    let to : @types.Point = { x: dst_cx, y: dst_cy }
-    let mid : @types.Point = { x: dst_cx, y: src_cy }
+    let from : @types.Point = { x: src_cx, y: src_cy, }
+    let to : @types.Point = { x: dst_cx, y: dst_cy, }
+    let mid : @types.Point = { x: dst_cx, y: src_cy, }
     grid.carve_line(from, mid, @types.Corridor)
     grid.carve_line(mid, to, @types.Corridor)
     // Place LockedDoor at the bend
@@ -302,15 +307,15 @@ fn render_dead_cells_grid(
 }
 
 ///|
-pub fn generate(
-  config : DeadCellsConfig,
-  rng : @types.RNG
-) -> DeadCellsResult {
+pub fn generate(config : DeadCellsConfig, rng : @types.RNG) -> DeadCellsResult {
   let nodes = build_biome_graph(
-    config.path_length, config.max_branches, config.branch_chance, rng,
+    config.path_length,
+    config.max_branches,
+    config.branch_chance,
+    rng,
   )
   assign_biome_sizes(nodes, config.biome_min_size, config.biome_max_size, rng)
   let shortcuts = add_shortcuts(nodes, config.shortcut_chance, rng)
   let (grid, rooms) = render_dead_cells_grid(nodes, shortcuts, config)
-  { grid, rooms }
+  { grid, rooms, }
 }

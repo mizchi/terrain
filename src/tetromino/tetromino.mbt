@@ -1,15 +1,21 @@
 ///|
 pub(all) struct TetrominoConfig {
-  width : Int
-  height : Int
-  max_attempts : Int
+  width : Int32
+  height : Int32
+  max_attempts : Int32
   connect_adjacent : Bool
-  corridor_width : Int
+  corridor_width : Int32
 }
 
 ///|
 pub fn TetrominoConfig::default() -> TetrominoConfig {
-  { width: 50, height: 25, max_attempts: 200, connect_adjacent: true, corridor_width: 1 }
+  {
+    width: 50,
+    height: 25,
+    max_attempts: 200,
+    connect_adjacent: true,
+    corridor_width: 1,
+  }
 }
 
 ///|
@@ -22,7 +28,7 @@ pub(all) struct TetrominoResult {
 // Shapes are in a standard 4-cell configuration.
 
 ///|
-fn get_tetromino_shapes() -> Array[Array[(Int, Int)]] {
+fn get_tetromino_shapes() -> Array[Array[(Int32, Int32)]] {
   [
     // I
     [(0, 0), (1, 0), (2, 0), (3, 0)],
@@ -42,8 +48,8 @@ fn get_tetromino_shapes() -> Array[Array[(Int, Int)]] {
 }
 
 ///|
-fn rotate_shape(shape : Array[(Int, Int)]) -> Array[(Int, Int)] {
-  let rotated : Array[(Int, Int)] = []
+fn rotate_shape(shape : Array[(Int32, Int32)]) -> Array[(Int32, Int32)] {
+  let rotated : Array[(Int32, Int32)] = []
   for cell in shape {
     // 90-degree clockwise rotation: (x, y) -> (y, -x)
     rotated.push((cell.1, -cell.0))
@@ -59,7 +65,7 @@ fn rotate_shape(shape : Array[(Int, Int)]) -> Array[(Int, Int)] {
       min_y = cell.1
     }
   }
-  let result : Array[(Int, Int)] = []
+  let result : Array[(Int32, Int32)] = []
   for cell in rotated {
     result.push((cell.0 - min_x, cell.1 - min_y))
   }
@@ -67,7 +73,7 @@ fn rotate_shape(shape : Array[(Int, Int)]) -> Array[(Int, Int)] {
 }
 
 ///|
-fn shape_bounds(shape : Array[(Int, Int)]) -> (Int, Int) {
+fn shape_bounds(shape : Array[(Int32, Int32)]) -> (Int32, Int32) {
   let mut max_x = 0
   let mut max_y = 0
   for cell in shape {
@@ -82,15 +88,16 @@ fn shape_bounds(shape : Array[(Int, Int)]) -> (Int, Int) {
 }
 
 // Scale factor: each tetromino cell becomes a scale x scale block
+
 ///|
-let tetromino_scale : Int = 3
+let tetromino_scale : Int32 = 3
 
 ///|
 fn can_place_tetromino(
   grid : @types.Grid2D,
-  shape : Array[(Int, Int)],
-  ox : Int,
-  oy : Int
+  shape : Array[(Int32, Int32)],
+  ox : Int32,
+  oy : Int32,
 ) -> Bool {
   let scale = tetromino_scale
   for cell in shape {
@@ -100,7 +107,7 @@ fn can_place_tetromino(
       for dx in 0..<scale {
         let px = bx + dx
         let py = by + dy
-        if not(grid.in_bounds(px, py)) {
+        if !grid.in_bounds(px, py) {
           return false
         }
         if grid.get(px, py) != @types.Wall {
@@ -115,9 +122,9 @@ fn can_place_tetromino(
 ///|
 fn place_tetromino(
   grid : @types.Grid2D,
-  shape : Array[(Int, Int)],
-  ox : Int,
-  oy : Int
+  shape : Array[(Int32, Int32)],
+  ox : Int32,
+  oy : Int32,
 ) -> @types.Rect {
   let scale = tetromino_scale
   let mut min_x = ox + shape[0].0 * scale
@@ -145,7 +152,7 @@ fn place_tetromino(
       max_y = by + scale
     }
   }
-  { x: min_x, y: min_y, w: max_x - min_x, h: max_y - min_y }
+  { x: min_x, y: min_y, w: max_x - min_x, h: max_y - min_y, }
 }
 
 ///|
@@ -154,7 +161,7 @@ fn rooms_adjacent(r1 : @types.Rect, r2 : @types.Rect) -> Bool {
   let gap = 2
   let h_overlap = r1.x < r2.x + r2.w + gap && r1.x + r1.w + gap > r2.x
   let v_overlap = r1.y < r2.y + r2.h + gap && r1.y + r1.h + gap > r2.y
-  if not(h_overlap) || not(v_overlap) {
+  if !h_overlap || !v_overlap {
     return false
   }
   // But they must not fully overlap (they are separate placements)
@@ -188,7 +195,7 @@ pub fn generate(config : TetrominoConfig, rng : @types.RNG) -> TetrominoResult {
     let oy = rng.rand_range(1, max_oy)
     if can_place_tetromino(grid, shape, ox, oy) {
       let rect = place_tetromino(grid, shape, ox, oy)
-      let room : @types.Room = { rect, id: rooms.length() }
+      let room : @types.Room = { rect, id: rooms.length(), }
       rooms.push(room)
       rects.push(rect)
     }
@@ -202,8 +209,8 @@ pub fn generate(config : TetrominoConfig, rng : @types.RNG) -> TetrominoResult {
           let c2 = rects[j].center()
           // Carve corridor with specified width
           for w in 0..<config.corridor_width {
-            let p1 : @types.Point = { x: c1.x, y: c1.y + w }
-            let p2 : @types.Point = { x: c2.x, y: c2.y + w }
+            let p1 : @types.Point = { x: c1.x, y: c1.y + w, }
+            let p2 : @types.Point = { x: c2.x, y: c2.y + w, }
             grid.carve_l_corridor(p1, p2, @types.Corridor)
           }
         }
@@ -211,5 +218,5 @@ pub fn generate(config : TetrominoConfig, rng : @types.RNG) -> TetrominoResult {
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,4 +1,5 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Tile {
   Floor
   Wall
@@ -10,7 +11,7 @@ pub(all) enum Tile {
   Corridor
   Water
   Empty
-} derive(Eq, Show)
+}
 
 ///|
 pub fn Tile::to_char(self : Tile) -> Char {
@@ -29,27 +30,32 @@ pub fn Tile::to_char(self : Tile) -> Char {
 }
 
 ///|
+#derive(Eq, Compare, Debug)
 pub(all) struct Point {
-  x : Int
-  y : Int
-} derive(Eq, Show, Compare)
+  x : Int32
+  y : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Rect {
-  x : Int
-  y : Int
-  w : Int
-  h : Int
-} derive(Eq, Show)
+  x : Int32
+  y : Int32
+  w : Int32
+  h : Int32
+}
 
 ///|
 pub fn Rect::center(self : Rect) -> Point {
-  { x: self.x + self.w / 2, y: self.y + self.h / 2 }
+  { x: self.x + self.w / 2, y: self.y + self.h / 2, }
 }
 
 ///|
 pub fn Rect::contains(self : Rect, p : Point) -> Bool {
-  p.x >= self.x && p.x < self.x + self.w && p.y >= self.y && p.y < self.y + self.h
+  p.x >= self.x &&
+  p.x < self.x + self.w &&
+  p.y >= self.y &&
+  p.y < self.y + self.h
 }
 
 ///|
@@ -61,29 +67,68 @@ pub fn Rect::intersects(self : Rect, other : Rect) -> Bool {
 }
 
 ///|
+#derive(Debug)
 pub(all) struct Room {
   rect : Rect
-  id : Int
-} derive(Show)
+  id : Int32
+}
 
 ///|
+#derive(Debug)
 pub(all) struct Edge {
-  from : Int
-  to : Int
-} derive(Show)
+  from : Int32
+  to : Int32
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum NodeKind {
   StartNode
   GoalNode
   RoomNode
   KeyNode
   LockNode
-} derive(Eq, Show)
+}
 
 ///|
+#derive(Debug)
 pub(all) struct GraphNode {
-  id : Int
+  id : Int32
   kind : NodeKind
-  children : Array[Int]
-} derive(Show)
+  children : Array[Int32]
+}
+
+///|
+pub impl Show for Tile with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for Point with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for Rect with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for Room with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for Edge with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for NodeKind with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub impl Show for GraphNode with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}

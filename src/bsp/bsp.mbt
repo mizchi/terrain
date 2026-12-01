@@ -1,14 +1,14 @@
 ///|
 pub(all) struct BspConfig {
-  width : Int
-  height : Int
-  min_room_size : Int
-  max_depth : Int
+  width : Int32
+  height : Int32
+  min_room_size : Int32
+  max_depth : Int32
 }
 
 ///|
 pub fn BspConfig::default() -> BspConfig {
-  { width: 40, height: 20, min_room_size: 4, max_depth: 4 }
+  { width: 40, height: 20, min_room_size: 4, max_depth: 4, }
 }
 
 ///|
@@ -28,13 +28,13 @@ priv struct BspNode {
 ///|
 fn split_node(
   rect : @types.Rect,
-  depth : Int,
-  max_depth : Int,
-  min_size : Int,
-  rng : @types.RNG
+  depth : Int32,
+  max_depth : Int32,
+  min_size : Int32,
+  rng : @types.RNG,
 ) -> BspNode {
   if depth >= max_depth || (rect.w < min_size * 2 && rect.h < min_size * 2) {
-    return { rect, left: None, right: None, room: None }
+    return { rect, left: None, right: None, room: None, }
   }
   let horizontal = if rect.w > rect.h * 2 {
     false
@@ -45,7 +45,7 @@ fn split_node(
   }
   if horizontal {
     if rect.h < min_size * 2 {
-      return { rect, left: None, right: None, room: None }
+      return { rect, left: None, right: None, room: None, }
     }
     let split_y = rng.rand_range(rect.y + min_size, rect.y + rect.h - min_size)
     let top : @types.Rect = {
@@ -62,10 +62,10 @@ fn split_node(
     }
     let left = split_node(top, depth + 1, max_depth, min_size, rng)
     let right = split_node(bottom, depth + 1, max_depth, min_size, rng)
-    { rect, left: Some(left), right: Some(right), room: None }
+    { rect, left: Some(left), right: Some(right), room: None, }
   } else {
     if rect.w < min_size * 2 {
-      return { rect, left: None, right: None, room: None }
+      return { rect, left: None, right: None, room: None, }
     }
     let split_x = rng.rand_range(rect.x + min_size, rect.x + rect.w - min_size)
     let left_rect : @types.Rect = {
@@ -82,22 +82,22 @@ fn split_node(
     }
     let left = split_node(left_rect, depth + 1, max_depth, min_size, rng)
     let right = split_node(right_rect, depth + 1, max_depth, min_size, rng)
-    { rect, left: Some(left), right: Some(right), room: None }
+    { rect, left: Some(left), right: Some(right), room: None, }
   }
 }
 
 ///|
 fn place_rooms(
   node : BspNode,
-  min_size : Int,
+  min_size : Int32,
   rng : @types.RNG,
-  rooms : Array[@types.Room]
+  rooms : Array[@types.Room],
 ) -> BspNode {
   match (node.left, node.right) {
     (Some(l), Some(r)) => {
       let new_left = place_rooms(l, min_size, rng, rooms)
       let new_right = place_rooms(r, min_size, rng, rooms)
-      { ..node, left: Some(new_left), right: Some(new_right) }
+      { ..node, left: Some(new_left), right: Some(new_right), }
     }
     _ => {
       let r = node.rect
@@ -112,9 +112,9 @@ fn place_rooms(
           w: room_w,
           h: room_h,
         }
-        let room : @types.Room = { rect: room_rect, id: rooms.length() }
+        let room : @types.Room = { rect: room_rect, id: rooms.length(), }
         rooms.push(room)
-        { ..node, room: Some(room_rect) }
+        { ..node, room: Some(room_rect), }
       } else {
         node
       }
@@ -166,7 +166,11 @@ pub fn generate(config : BspConfig, rng : @types.RNG) -> BspResult {
   }
   let rooms : Array[@types.Room] = []
   let tree = split_node(
-    full_rect, 0, config.max_depth, config.min_room_size, rng,
+    full_rect,
+    0,
+    config.max_depth,
+    config.min_room_size,
+    rng,
   )
   let tree = place_rooms(tree, config.min_room_size, rng, rooms)
   // Carve rooms
@@ -175,5 +179,5 @@ pub fn generate(config : BspConfig, rng : @types.RNG) -> BspResult {
   }
   // Connect rooms via BSP tree
   connect_rooms(tree, grid)
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,12 +1,12 @@
 ///|
 pub(all) struct SierpinskiConfig {
-  width : Int
-  height : Int
-  depth : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  depth : Int32
+  corridor_width : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -31,12 +31,19 @@ pub(all) struct SierpinskiResult {
 ///|
 pub fn generate(
   config : SierpinskiConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> SierpinskiResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
   // Recursively subdivide, carving the center sub-rectangle at each level
-  sierpinski_recurse(grid, 1, 1, config.width - 2, config.height - 2, config.depth)
+  sierpinski_recurse(
+    grid,
+    1,
+    1,
+    config.width - 2,
+    config.height - 2,
+    config.depth,
+  )
   // Connect adjacent floor areas with corridors
   connect_floors(grid, config.corridor_width)
   // Place rooms at random floor locations
@@ -46,18 +53,20 @@ pub fn generate(
       if grid.get(x, y) != @types.Floor {
         continue
       }
-      if not(rng.rand_bool(config.room_chance)) {
+      if !rng.rand_bool(config.room_chance) {
         continue
       }
       let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
       let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
       let rx = x - rw / 2
       let ry = y - rh / 2
-      if rx < 1 || ry < 1 || rx + rw >= config.width - 1 || ry + rh >= config.height -
-      1 {
+      if rx < 1 ||
+        ry < 1 ||
+        rx + rw >= config.width - 1 ||
+        ry + rh >= config.height - 1 {
         continue
       }
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -71,24 +80,24 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn sierpinski_recurse(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  w : Int,
-  h : Int,
-  depth : Int
+  x : Int32,
+  y : Int32,
+  w : Int32,
+  h : Int32,
+  depth : Int32,
 ) -> Unit {
   if depth <= 0 || w < 3 || h < 3 {
     return
@@ -123,13 +132,15 @@ fn sierpinski_recurse(
 }
 
 ///|
-fn connect_floors(grid : @types.Grid2D, corridor_width : Int) -> Unit {
+fn connect_floors(grid : @types.Grid2D, corridor_width : Int32) -> Unit {
   // Scan for adjacent floor regions separated by a single wall line
   // Connect horizontally
   for y in 1..<(grid.height - 1) {
     for x in 1..<(grid.width - 2) {
-      if grid.get(x, y) == @types.Floor && grid.get(x + 1, y) == @types.Wall &&
-      x + 2 < grid.width && grid.get(x + 2, y) == @types.Floor {
+      if grid.get(x, y) == @types.Floor &&
+        grid.get(x + 1, y) == @types.Wall &&
+        x + 2 < grid.width &&
+        grid.get(x + 2, y) == @types.Floor {
         // Carve a corridor through the wall
         for w in 0..<corridor_width {
           let cy = y + w
@@ -143,8 +154,10 @@ fn connect_floors(grid : @types.Grid2D, corridor_width : Int) -> Unit {
   // Connect vertically
   for x in 1..<(grid.width - 1) {
     for y in 1..<(grid.height - 2) {
-      if grid.get(x, y) == @types.Floor && grid.get(x, y + 1) == @types.Wall &&
-      y + 2 < grid.height && grid.get(x, y + 2) == @types.Floor {
+      if grid.get(x, y) == @types.Floor &&
+        grid.get(x, y + 1) == @types.Wall &&
+        y + 2 < grid.height &&
+        grid.get(x, y + 2) == @types.Floor {
         for w in 0..<corridor_width {
           let cx = x + w
           if grid.in_bounds(cx, y + 1) {

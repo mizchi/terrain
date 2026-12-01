@@ -1,15 +1,15 @@
 ///|
 pub(all) struct FloatingIslandsConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_islands : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_islands : Int32
   bridge_chance : Double
 }
 
 ///|
 pub fn FloatingIslandsConfig::default() -> FloatingIslandsConfig {
-  { width: 48, height: 48, max_height: 8, num_islands: 6, bridge_chance: 0.6 }
+  { width: 48, height: 48, max_height: 8, num_islands: 6, bridge_chance: 0.6, }
 }
 
 ///|
@@ -21,7 +21,7 @@ pub(all) struct FloatingIslandsResult {
 ///|
 pub fn generate(
   config : FloatingIslandsConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> FloatingIslandsResult {
   let w = config.width
   let h = config.height
@@ -29,8 +29,8 @@ pub fn generate(
   let rooms : Array[@types.Room] = []
   // Island data: center, radius, height
   let centers : Array[@types.Point] = []
-  let radii : Array[Int] = []
-  let island_heights : Array[Int] = []
+  let radii : Array[Int32] = []
+  let island_heights : Array[Int32] = []
   // Place islands
   let min_radius = 3
   let max_radius = 7
@@ -38,7 +38,7 @@ pub fn generate(
   for _ in 0..<config.num_islands {
     let mut placed = false
     let mut attempts = 0
-    while not(placed) && attempts < 200 {
+    while !placed && attempts < 200 {
       attempts += 1
       let r = rng.rand_range(min_radius, max_radius + 1)
       let cx = rng.rand_range(r + 1, w - r - 1)
@@ -54,9 +54,9 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         let island_h = rng.rand_range(2, config.max_height + 1)
-        centers.push({ x: cx, y: cy })
+        centers.push({ x: cx, y: cy, })
         radii.push(r)
         island_heights.push(island_h)
         // Carve roughly circular island
@@ -64,8 +64,8 @@ pub fn generate(
         let mut min_y = h
         let mut max_x = 0
         let mut max_y = 0
-        for dy in -r..=r {
-          for dx in -r..=r {
+        for dy in -r..<=r {
+          for dx in -r..<=r {
             let dist_sq = dx * dx + dy * dy
             let r_sq = r * r
             // Add noise for irregular shape
@@ -77,8 +77,7 @@ pub fn generate(
               if px >= 0 && px < w && py >= 0 && py < h {
                 // Edge of island is slightly lower
                 let edge_dist = isqrt(dist_sq)
-                let edge_factor = (r - edge_dist).to_double() /
-                  r.to_double()
+                let edge_factor = (r - edge_dist).to_double() / r.to_double()
                 let cell_h = (island_h.to_double() * edge_factor)
                   .to_int()
                   .max(1)
@@ -103,17 +102,15 @@ pub fn generate(
         // Add wall border around the island (cliff edge)
         add_island_border(grid, cx, cy, r, island_h, w, h)
         if max_x >= min_x && max_y >= min_y {
-          rooms.push(
-            {
-              rect: {
-                x: min_x,
-                y: min_y,
-                w: max_x - min_x + 1,
-                h: max_y - min_y + 1,
-              },
-              id: room_id,
+          rooms.push({
+            rect: {
+              x: min_x,
+              y: min_y,
+              w: max_x - min_x + 1,
+              h: max_y - min_y + 1,
             },
-          )
+            id: room_id,
+          })
           room_id += 1
         }
         placed = true
@@ -133,12 +130,12 @@ pub fn generate(
       min_dist[i] = d
       min_edge[i] = 0
     }
-    let mst_edges : Array[(Int, Int)] = []
+    let mst_edges : Array[(Int32, Int32)] = []
     for _ in 1..<n {
       let mut best = -1
       let mut best_d = 999999
       for j in 0..<n {
-        if not(in_mst[j]) && min_dist[j] < best_d {
+        if !in_mst[j] && min_dist[j] < best_d {
           best_d = min_dist[j]
           best = j
         }
@@ -149,7 +146,7 @@ pub fn generate(
       in_mst[best] = true
       mst_edges.push((min_edge[best], best))
       for j in 0..<n {
-        if not(in_mst[j]) {
+        if !in_mst[j] {
           let d = dist_sq(centers[best], centers[j])
           if d < min_dist[j] {
             min_dist[j] = d
@@ -177,7 +174,7 @@ pub fn generate(
             break
           }
         }
-        if not(is_mst) && rng.rand_bool(config.bridge_chance) {
+        if !is_mst && rng.rand_bool(config.bridge_chance) {
           let from_h = island_heights[i]
           let to_h = island_heights[j]
           build_bridge(grid, centers[i], centers[j], from_h, to_h, w, h)
@@ -197,7 +194,7 @@ pub fn generate(
       let mut goal_placed = false
       for y = h - 2; y > 0; y = y - 1 {
         for x = w - 2; x > 0; x = x - 1 {
-          if not(goal_placed) && grid.get(x, y) == @types.Floor {
+          if !goal_placed && grid.get(x, y) == @types.Floor {
             grid.set(x, y, @types.Goal)
             goal_placed = true
           }
@@ -205,21 +202,21 @@ pub fn generate(
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn add_island_border(
   grid : @types.HeightGrid,
-  cx : Int,
-  cy : Int,
-  radius : Int,
-  island_h : Int,
-  w : Int,
-  h : Int
+  cx : Int32,
+  cy : Int32,
+  radius : Int32,
+  island_h : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   let r_outer = radius + 1
-  let dirs : Array[(Int, Int)] = [
+  let dirs : Array[(Int32, Int32)] = [
     (-1, 0),
     (1, 0),
     (0, -1),
@@ -229,17 +226,24 @@ fn add_island_border(
     (-1, 1),
     (1, 1),
   ]
-  for dy in -r_outer..=r_outer {
-    for dx in -r_outer..=r_outer {
+  for dy in -r_outer..<=r_outer {
+    for dx in -r_outer..<=r_outer {
       let px = cx + dx
       let py = cy + dy
-      if px >= 0 && px < w && py >= 0 && py < h && grid.get(px, py) == @types.Empty {
+      if px >= 0 &&
+        px < w &&
+        py >= 0 &&
+        py < h &&
+        grid.get(px, py) == @types.Empty {
         // Check if adjacent to a floor cell
         let mut adjacent_to_floor = false
         for d in dirs {
           let nx = px + d.0
           let ny = py + d.1
-          if nx >= 0 && nx < w && ny >= 0 && ny < h &&
+          if nx >= 0 &&
+            nx < w &&
+            ny >= 0 &&
+            ny < h &&
             grid.get(nx, ny) == @types.Floor {
             adjacent_to_floor = true
             break
@@ -259,10 +263,10 @@ fn build_bridge(
   grid : @types.HeightGrid,
   from : @types.Point,
   to : @types.Point,
-  from_h : Int,
-  to_h : Int,
-  w : Int,
-  h : Int
+  from_h : Int32,
+  to_h : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   // Draw an L-shaped bridge between two islands
   // First horizontal, then vertical
@@ -325,19 +329,23 @@ fn build_bridge(
 }
 
 ///|
-fn dist_sq(a : @types.Point, b : @types.Point) -> Int {
+fn dist_sq(a : @types.Point, b : @types.Point) -> Int32 {
   let dx = a.x - b.x
   let dy = a.y - b.y
   dx * dx + dy * dy
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn isqrt(n : Int) -> Int {
+fn isqrt(n : Int32) -> Int32 {
   if n <= 0 {
     return 0
   }

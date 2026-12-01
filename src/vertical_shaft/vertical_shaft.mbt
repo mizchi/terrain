@@ -1,15 +1,15 @@
 ///|
 pub(all) struct VerticalShaftConfig {
-  width : Int
-  height : Int
-  depth : Int
-  num_shafts : Int
+  width : Int32
+  height : Int32
+  depth : Int32
+  num_shafts : Int32
   room_chance : Double
 }
 
 ///|
 pub fn VerticalShaftConfig::default() -> VerticalShaftConfig {
-  { width: 40, height: 20, depth: 4, num_shafts: 3, room_chance: 0.6 }
+  { width: 40, height: 20, depth: 4, num_shafts: 3, room_chance: 0.6, }
 }
 
 ///|
@@ -21,10 +21,13 @@ pub(all) struct VerticalShaftResult {
 ///|
 pub fn generate(
   config : VerticalShaftConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> VerticalShaftResult {
   let grid = @types.Grid3D::make(
-    config.width, config.height, config.depth, @types.Wall,
+    config.width,
+    config.height,
+    config.depth,
+    @types.Wall,
   )
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
@@ -33,14 +36,14 @@ pub fn generate(
     let layer = grid.get_layer(z)
     let max_room_attempts = 15
     for _attempt in 0..<max_room_attempts {
-      if not(rng.rand_bool(config.room_chance)) {
+      if !rng.rand_bool(config.room_chance) {
         continue
       }
       let rw = rng.rand_range(4, 10)
       let rh = rng.rand_range(4, 8)
       let rx = rng.rand_range(1, config.width - rw - 1)
       let ry = rng.rand_range(1, config.height - rh - 1)
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       // Check no overlap with existing rooms on this layer
       let mut overlaps = false
       for r in rooms {
@@ -61,9 +64,9 @@ pub fn generate(
           }
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         layer.fill_rect(rect, @types.Floor)
-        let room : @types.Room = { rect, id: room_id }
+        let room : @types.Room = { rect, id: room_id, }
         rooms.push(room)
         room_id += 1
       }
@@ -124,5 +127,5 @@ pub fn generate(
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

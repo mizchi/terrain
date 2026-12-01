@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexVoronoiConfig {
-  cols : Int
-  rows : Int
-  num_seeds : Int
-  shrink : Int
+  cols : Int32
+  rows : Int32
+  num_seeds : Int32
+  shrink : Int32
 }
 
 ///|
 pub fn HexVoronoiConfig::default() -> HexVoronoiConfig {
-  { cols: 30, rows: 20, num_seeds: 8, shrink: 1 }
+  { cols: 30, rows: 20, num_seeds: 8, shrink: 1, }
 }
 
 ///|
@@ -18,7 +18,7 @@ pub(all) struct HexVoronoiResult {
 }
 
 ///|
-fn hex_distance(c1 : Int, r1 : Int, c2 : Int, r2 : Int) -> Int {
+fn hex_distance(c1 : Int32, r1 : Int32, c2 : Int32, r2 : Int32) -> Int32 {
   // Convert odd-r offset coordinates to cube coordinates for distance calc
   let x1 = c1 - (r1 - (r1 & 1)) / 2
   let z1 = r1
@@ -41,13 +41,16 @@ fn hex_distance(c1 : Int, r1 : Int, c2 : Int, r2 : Int) -> Int {
 }
 
 ///|
-pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult {
+pub fn generate(
+  config : HexVoronoiConfig,
+  rng : @types.RNG,
+) -> HexVoronoiResult {
   let cols = config.cols
   let rows = config.rows
   let grid = @types.HexGrid::make(cols, rows, @types.Wall)
   let rooms : Array[@types.Room] = []
   // Place random seed points
-  let seeds : Array[(Int, Int)] = []
+  let seeds : Array[(Int32, Int32)] = []
   let num_seeds = if config.num_seeds > cols * rows {
     cols * rows
   } else {
@@ -66,7 +69,7 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
           break
         }
       }
-      if not(too_close) {
+      if !too_close {
         seeds.push((c, r))
         break
       }
@@ -75,7 +78,7 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
   }
   let actual_seeds = seeds.length()
   if actual_seeds == 0 {
-    return { grid, rooms }
+    return { grid, rooms, }
   }
   // Assign each cell to nearest seed
   let region_map = Array::make(cols * rows, -1)
@@ -101,7 +104,7 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
   }
   // Shrink: set border cells (where neighbor has different region) to Wall
   for _shrink_pass in 0..<config.shrink {
-    let to_wall : Array[(Int, Int)] = []
+    let to_wall : Array[(Int32, Int32)] = []
     for r in 0..<rows {
       for c in 0..<cols {
         if grid.get(c, r) == @types.Wall {
@@ -161,7 +164,7 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
         w: region_max_c[i] - region_min_c[i] + 1,
         h: region_max_r[i] - region_min_r[i] + 1,
       }
-      rooms.push({ rect, id: rooms.length() })
+      rooms.push({ rect, id: rooms.length(), })
     }
   }
   // Place doors between adjacent regions
@@ -172,7 +175,7 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
       }
       // Check if this wall cell borders exactly 2 different floor regions
       let neighbors = grid.neighbors6(c, r)
-      let adj_regions : Array[Int] = []
+      let adj_regions : Array[Int32] = []
       for n in neighbors {
         if grid.get(n.0, n.1) != @types.Wall {
           let rid = region_map[n.1 * cols + n.0]
@@ -183,7 +186,7 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
               break
             }
           }
-          if not(found) {
+          if !found {
             adj_regions.push(rid)
           }
         }
@@ -193,5 +196,5 @@ pub fn generate(config : HexVoronoiConfig, rng : @types.RNG) -> HexVoronoiResult
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

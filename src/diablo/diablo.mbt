@@ -1,14 +1,14 @@
 ///|
 pub(all) struct DiabloConfig {
-  width : Int
-  height : Int
-  spine_length : Int
+  width : Int32
+  height : Int32
+  spine_length : Int32
   branch_chance : Double
   loop_chance : Double
-  room_min_size : Int
-  room_max_size : Int
-  room_padding : Int
-  max_placement_attempts : Int
+  room_min_size : Int32
+  room_max_size : Int32
+  room_padding : Int32
+  max_placement_attempts : Int32
 }
 
 ///|
@@ -34,28 +34,29 @@ pub(all) struct DiabloResult {
 }
 
 ///|
+#derive(Eq)
 priv enum RoomRole {
   Entrance
   Normal
   Boss
   Treasure
-} derive(Eq)
+}
 
 ///|
 priv struct DiabloNode {
-  id : Int
+  id : Int32
   role : RoomRole
-  neighbors : Array[Int]
+  neighbors : Array[Int32]
 }
 
 // --- Phase 1: Abstract graph generation ---
 
 ///|
 fn build_graph(
-  spine_length : Int,
+  spine_length : Int32,
   branch_chance : Double,
   loop_chance : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> (Array[DiabloNode], Array[@types.Edge]) {
   let nodes : Array[DiabloNode] = []
   let edges : Array[@types.Edge] = []
@@ -68,29 +69,29 @@ fn build_graph(
     } else {
       Normal
     }
-    nodes.push({ id: i, role, neighbors: [] })
+    nodes.push({ id: i, role, neighbors: [], })
   }
   // Connect spine linearly
   for i in 0..<(spine_length - 1) {
     nodes[i].neighbors.push(i + 1)
     nodes[i + 1].neighbors.push(i)
-    edges.push({ from: i, to: i + 1 })
+    edges.push({ from: i, to: i + 1, })
   }
   // Add branches from Normal rooms
   for i in 1..<(spine_length - 1) {
     if rng.rand_bool(branch_chance) {
       let tid = nodes.length()
-      nodes.push({ id: tid, role: Treasure, neighbors: [] })
+      nodes.push({ id: tid, role: Treasure, neighbors: [], })
       nodes[i].neighbors.push(tid)
       nodes[tid].neighbors.push(i)
-      edges.push({ from: i, to: tid })
+      edges.push({ from: i, to: tid, })
       // Possibly add a second treasure room
       if rng.rand_bool(branch_chance * 0.5) {
         let tid2 = nodes.length()
-        nodes.push({ id: tid2, role: Treasure, neighbors: [] })
+        nodes.push({ id: tid2, role: Treasure, neighbors: [], })
         nodes[i].neighbors.push(tid2)
         nodes[tid2].neighbors.push(i)
-        edges.push({ from: i, to: tid2 })
+        edges.push({ from: i, to: tid2, })
       }
     }
   }
@@ -112,10 +113,10 @@ fn build_graph(
             break
           }
         }
-        if not(already) {
+        if !already {
           nodes[i].neighbors.push(target)
           nodes[target].neighbors.push(i)
-          edges.push({ from: i, to: target })
+          edges.push({ from: i, to: target, })
         }
       }
     }
@@ -128,10 +129,10 @@ fn build_graph(
 ///|
 fn room_size_for_role(
   role : RoomRole,
-  min_size : Int,
-  max_size : Int,
-  rng : @types.RNG
-) -> (Int, Int) {
+  min_size : Int32,
+  max_size : Int32,
+  rng : @types.RNG,
+) -> (Int32, Int32) {
   match role {
     Boss => {
       let s = max_size
@@ -154,19 +155,19 @@ fn room_size_for_role(
 fn place_rooms(
   nodes : Array[DiabloNode],
   config : DiabloConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
   // BFS order starting from node 0
-  let order : Array[Int] = []
+  let order : Array[Int32] = []
   let visited = Array::make(nodes.length(), false)
-  let queue : Array[Int] = [0]
+  let queue : Array[Int32] = [0]
   visited[0] = true
   while queue.length() > 0 {
     let cur = queue.unsafe_pop()
     order.push(cur)
     for n in nodes[cur].neighbors {
-      if not(visited[n]) {
+      if !visited[n] {
         visited[n] = true
         queue.push(n)
       }
@@ -187,7 +188,7 @@ fn place_rooms(
     w: ew,
     h: eh,
   }
-  rooms.push({ rect: entrance_rect, id: 0 })
+  rooms.push({ rect: entrance_rect, id: 0, })
   placed.push(entrance_rect)
   // Place remaining rooms in BFS order
   for idx in 1..<order.length() {
@@ -210,7 +211,7 @@ fn place_rooms(
       }
     }
     let anchor_center = anchor_rect.center()
-    let mut best_rect : @types.Rect = { x: 1, y: 1, w: rw, h: rh }
+    let mut best_rect : @types.Rect = { x: 1, y: 1, w: rw, h: rh, }
     let mut found = false
     for _ in 0..<config.max_placement_attempts {
       // Random direction and distance from anchor
@@ -227,7 +228,12 @@ fn place_rooms(
         min=1 + rh / 2,
         max=config.height - 1 - rh / 2 - rh % 2,
       )
-      let candidate : @types.Rect = { x: cx - rw / 2, y: cy - rh / 2, w: rw, h: rh }
+      let candidate : @types.Rect = {
+        x: cx - rw / 2,
+        y: cy - rh / 2,
+        w: rw,
+        h: rh,
+      }
       // Check bounds
       if candidate.x < 1 ||
         candidate.y < 1 ||
@@ -249,14 +255,14 @@ fn place_rooms(
           break
         }
       }
-      if not(collides) {
+      if !collides {
         best_rect = candidate
         found = true
         break
       }
     }
     if found {
-      rooms.push({ rect: best_rect, id: node_id })
+      rooms.push({ rect: best_rect, id: node_id, })
       placed.push(best_rect)
     } else {
       // Fallback: place at a shifted position from anchor
@@ -272,7 +278,7 @@ fn place_rooms(
         w: rw,
         h: rh,
       }
-      rooms.push({ rect: fallback, id: node_id })
+      rooms.push({ rect: fallback, id: node_id, })
       placed.push(fallback)
     }
   }
@@ -286,7 +292,7 @@ fn render_to_grid(
   nodes : Array[DiabloNode],
   rooms : Array[@types.Room],
   edges : Array[@types.Edge],
-  config : DiabloConfig
+  config : DiabloConfig,
 ) -> @types.Grid2D {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   // Build id -> room lookup
@@ -304,7 +310,11 @@ fn render_to_grid(
     let to_room = room_by_id[edge.to]
     match (from_room, to_room) {
       (Some(fr), Some(tr)) =>
-        grid.carve_l_corridor(fr.rect.center(), tr.rect.center(), @types.Corridor)
+        grid.carve_l_corridor(
+          fr.rect.center(),
+          tr.rect.center(),
+          @types.Corridor,
+        )
       _ => ()
     }
   }
@@ -371,5 +381,5 @@ pub fn generate(config : DiabloConfig, rng : @types.RNG) -> DiabloResult {
   )
   let rooms = place_rooms(nodes, config, rng)
   let grid = render_to_grid(nodes, rooms, edges, config)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }

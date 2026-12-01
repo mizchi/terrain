@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexRiverDeltaConfig {
-  cols : Int
-  rows : Int
-  num_sources : Int
+  cols : Int32
+  rows : Int32
+  num_sources : Int32
   branch_chance : Double
 }
 
 ///|
 pub fn HexRiverDeltaConfig::default() -> HexRiverDeltaConfig {
-  { cols: 25, rows: 20, num_sources: 3, branch_chance: 0.4 }
+  { cols: 25, rows: 20, num_sources: 3, branch_chance: 0.4, }
 }
 
 ///|
@@ -20,18 +20,18 @@ pub(all) struct HexRiverDeltaResult {
 ///|
 fn grow_river(
   grid : @types.HexGrid,
-  col : Int,
-  row : Int,
+  col : Int32,
+  row : Int32,
   rng : @types.RNG,
   branch_chance : Double,
-  depth : Int,
-  max_depth : Int,
-  visited : Array[Bool]
+  depth : Int32,
+  max_depth : Int32,
+  visited : Array[Bool],
 ) -> Unit {
   if depth >= max_depth {
     return
   }
-  if not(grid.in_bounds(col, row)) {
+  if !grid.in_bounds(col, row) {
     return
   }
   let idx = row * grid.cols + col
@@ -57,13 +57,22 @@ fn grow_river(
     // Calculate distance from center for directional preference
     let old_dist = abs_int(col - cx) + abs_int(row - cy)
     let new_dist = abs_int(nc - cx) + abs_int(nr - cy)
-    if not(primary_picked) && new_dist >= old_dist {
+    if !primary_picked && new_dist >= old_dist {
       // Primary channel: always extend outward
       primary_picked = true
       grow_river(
-        grid, nc, nr, rng, branch_chance, depth + 1, max_depth, visited,
+        grid,
+        nc,
+        nr,
+        rng,
+        branch_chance,
+        depth + 1,
+        max_depth,
+        visited,
       )
-    } else if rng.rand_bool(branch_chance * (1.0 - depth.to_double() / max_depth.to_double())) {
+    } else if rng.rand_bool(
+        branch_chance * (1.0 - depth.to_double() / max_depth.to_double()),
+      ) {
       // Branch with decreasing probability
       grow_river(
         grid,
@@ -78,12 +87,19 @@ fn grow_river(
     }
   }
   // If we didn't pick a primary, try any unvisited neighbor
-  if not(primary_picked) {
+  if !primary_picked {
     for n in neighbors {
       let nidx = n.1 * grid.cols + n.0
-      if not(visited[nidx]) {
+      if !visited[nidx] {
         grow_river(
-          grid, n.0, n.1, rng, branch_chance, depth + 1, max_depth, visited,
+          grid,
+          n.0,
+          n.1,
+          rng,
+          branch_chance,
+          depth + 1,
+          max_depth,
+          visited,
         )
         break
       }
@@ -92,7 +108,7 @@ fn grow_river(
 }
 
 ///|
-fn abs_int(x : Int) -> Int {
+fn abs_int(x : Int32) -> Int32 {
   if x < 0 {
     -x
   } else {
@@ -103,7 +119,7 @@ fn abs_int(x : Int) -> Int {
 ///|
 pub fn generate(
   config : HexRiverDeltaConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> HexRiverDeltaResult {
   let cols = config.cols
   let rows = config.rows
@@ -118,15 +134,11 @@ pub fn generate(
     let sc = cx + rng.rand_range(-2, 3)
     let sr = cy + rng.rand_range(-2, 3)
     if grid.in_bounds(sc, sr) {
-      grow_river(
-        grid, sc, sr, rng, config.branch_chance, 0, max_depth, visited,
-      )
+      grow_river(grid, sc, sr, rng, config.branch_chance, 0, max_depth, visited)
     }
     // Track source as a room
     if grid.in_bounds(sc, sr) {
-      rooms.push(
-        { rect: { x: sc, y: sr, w: 1, h: 1 }, id: i },
-      )
+      rooms.push({ rect: { x: sc, y: sr, w: 1, h: 1, }, id: i, })
     }
   }
   // Build land region rooms from connected Floor areas
@@ -135,13 +147,13 @@ pub fn generate(
   for r in 0..<rows {
     for c in 0..<cols {
       let idx = r * cols + c
-      if grid.get(c, r) == @types.Floor && not(region_visited[idx]) {
+      if grid.get(c, r) == @types.Floor && !region_visited[idx] {
         // BFS to find land region bounds
         let mut min_c = c
         let mut max_c = c
         let mut min_r = r
         let mut max_r = r
-        let queue : Array[(Int, Int)] = [(c, r)]
+        let queue : Array[(Int32, Int32)] = [(c, r)]
         region_visited[idx] = true
         let mut qi = 0
         while qi < queue.length() {
@@ -150,7 +162,7 @@ pub fn generate(
           let neighbors = grid.neighbors6(cur.0, cur.1)
           for n in neighbors {
             let nidx = n.1 * cols + n.0
-            if not(region_visited[nidx]) && grid.get(n.0, n.1) == @types.Floor {
+            if !region_visited[nidx] && grid.get(n.0, n.1) == @types.Floor {
               region_visited[nidx] = true
               queue.push(n)
               if n.0 < min_c {
@@ -169,16 +181,19 @@ pub fn generate(
           }
         }
         if queue.length() >= 3 {
-          rooms.push(
-            {
-              rect: { x: min_c, y: min_r, w: max_c - min_c + 1, h: max_r - min_r + 1 },
-              id: room_id,
+          rooms.push({
+            rect: {
+              x: min_c,
+              y: min_r,
+              w: max_c - min_c + 1,
+              h: max_r - min_r + 1,
             },
-          )
+            id: room_id,
+          })
           room_id += 1
         }
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

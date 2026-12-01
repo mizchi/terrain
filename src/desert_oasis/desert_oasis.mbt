@@ -1,14 +1,14 @@
 ///|
 pub(all) struct DesertOasisConfig {
-  width : Int
-  height : Int
-  num_oases : Int
+  width : Int32
+  height : Int32
+  num_oases : Int32
   dune_density : Double
 }
 
 ///|
 pub fn DesertOasisConfig::default() -> DesertOasisConfig {
-  { width: 50, height: 30, num_oases: 5, dune_density: 0.2 }
+  { width: 50, height: 30, num_oases: 5, dune_density: 0.2, }
 }
 
 ///|
@@ -20,7 +20,7 @@ pub(all) struct DesertOasisResult {
 ///|
 pub fn generate(
   config : DesertOasisConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> DesertOasisResult {
   let w = config.width
   let h = config.height
@@ -57,11 +57,11 @@ pub fn generate(
     let radius = rng.rand_range(2, 4)
     let cx = rng.rand_range(radius + 2, w - radius - 2)
     let cy = rng.rand_range(radius + 2, h - radius - 2)
-    oasis_centers.push({ x: cx, y: cy })
+    oasis_centers.push({ x: cx, y: cy, })
     // Clear area and place water
     let r_sq = radius * radius
-    for dy in -(radius + 1)..=(radius + 1) {
-      for dx in -(radius + 1)..=(radius + 1) {
+    for dy in -(radius + 1)..<=(radius + 1) {
+      for dx in -(radius + 1)..<=(radius + 1) {
         let dist_sq = dx * dx + dy * dy
         let px = cx + dx
         let py = cy + dy
@@ -77,17 +77,15 @@ pub fn generate(
       }
     }
     // Record oasis as room
-    rooms.push(
-      {
-        rect: {
-          x: cx - radius,
-          y: cy - radius,
-          w: radius * 2 + 1,
-          h: radius * 2 + 1,
-        },
-        id: room_id,
+    rooms.push({
+      rect: {
+        x: cx - radius,
+        y: cy - radius,
+        w: radius * 2 + 1,
+        h: radius * 2 + 1,
       },
-    )
+      id: room_id,
+    })
     room_id += 1
   }
   // Step 3: Place nomad camps (small rooms with Door) near oases
@@ -100,7 +98,10 @@ pub fn generate(
     let camp_y = oc.y + offset_y
     let camp_w = rng.rand_range(3, 5)
     let camp_h = rng.rand_range(3, 4)
-    if camp_x >= 1 && camp_x + camp_w < w - 1 && camp_y >= 1 && camp_y + camp_h < h - 1 {
+    if camp_x >= 1 &&
+      camp_x + camp_w < w - 1 &&
+      camp_y >= 1 &&
+      camp_y + camp_h < h - 1 {
       // Build camp walls
       for cx in camp_x..<(camp_x + camp_w) {
         grid.set(cx, camp_y, @types.Door)
@@ -119,12 +120,10 @@ pub fn generate(
       // Entrance
       let entrance_x = camp_x + camp_w / 2
       grid.set(entrance_x, camp_y + camp_h - 1, @types.Floor)
-      rooms.push(
-        {
-          rect: { x: camp_x, y: camp_y, w: camp_w, h: camp_h },
-          id: room_id,
-        },
-      )
+      rooms.push({
+        rect: { x: camp_x, y: camp_y, w: camp_w, h: camp_h, },
+        id: room_id,
+      })
       room_id += 1
     }
   }
@@ -134,13 +133,13 @@ pub fn generate(
     let n = oasis_centers.length()
     let connected = Array::make(n, false)
     connected[0] = true
-    let edges : Array[(Int, Int)] = []
+    let edges : Array[(Int32, Int32)] = []
     for _ in 1..<n {
       let mut best_from = 0
       let mut best_to = 0
       let mut best_dist = 999999
       for fi in 0..<n {
-        if not(connected[fi]) {
+        if !connected[fi] {
           continue
         }
         for ti in 0..<n {
@@ -176,11 +175,11 @@ pub fn generate(
       grid.set(gp.x, gp.y, @types.Goal)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn dist_sq(a : @types.Point, b : @types.Point) -> Int {
+fn dist_sq(a : @types.Point, b : @types.Point) -> Int32 {
   let dx = a.x - b.x
   let dy = a.y - b.y
   dx * dx + dy * dy
@@ -191,7 +190,7 @@ fn carve_caravan(
   grid : @types.Grid2D,
   from : @types.Point,
   to : @types.Point,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   let mut x = from.x
   let mut y = from.y
@@ -228,14 +227,10 @@ fn carve_caravan(
 }
 
 ///|
-fn find_floor(
-  grid : @types.Grid2D,
-  cx : Int,
-  cy : Int
-) -> @types.Point {
+fn find_floor(grid : @types.Grid2D, cx : Int32, cy : Int32) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let adx = if dx < 0 { -dx } else { dx }
         let ady = if dy < 0 { -dy } else { dy }
         if adx + ady != radius {
@@ -246,11 +241,11 @@ fn find_floor(
         if grid.in_bounds(x, y) {
           let t = grid.get(x, y)
           if t == @types.Floor || t == @types.Corridor {
-            return { x, y }
+            return { x, y, }
           }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

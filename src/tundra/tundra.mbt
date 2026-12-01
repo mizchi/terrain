@@ -1,14 +1,14 @@
 ///|
 pub(all) struct TundraConfig {
-  width : Int
-  height : Int
-  num_outposts : Int
+  width : Int32
+  height : Int32
+  num_outposts : Int32
   tunnel_chance : Double
 }
 
 ///|
 pub fn TundraConfig::default() -> TundraConfig {
-  { width: 50, height: 30, num_outposts: 6, tunnel_chance: 0.5 }
+  { width: 50, height: 30, num_outposts: 6, tunnel_chance: 0.5, }
 }
 
 ///|
@@ -56,7 +56,7 @@ pub fn generate(config : TundraConfig, rng : @types.RNG) -> TundraResult {
     let rx = rng.rand_range(2, w - rw - 2)
     let ry = rng.rand_range(2, h - rh - 2)
     // Check that outpost doesn't overlap too much with existing ones
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     let mut overlaps = false
     for existing in rooms {
       if rect.intersects(existing.rect) {
@@ -67,7 +67,7 @@ pub fn generate(config : TundraConfig, rng : @types.RNG) -> TundraResult {
     if overlaps {
       continue
     }
-    let center : @types.Point = { x: rx + rw / 2, y: ry + rh / 2 }
+    let center : @types.Point = { x: rx + rw / 2, y: ry + rh / 2, }
     outpost_centers.push(center)
     // Build walls around the outpost
     for cx in rx..<(rx + rw) {
@@ -122,7 +122,7 @@ pub fn generate(config : TundraConfig, rng : @types.RNG) -> TundraResult {
         }
       }
     }
-    rooms.push({ rect, id: room_id })
+    rooms.push({ rect, id: room_id, })
     room_id += 1
   }
   // Step 3: Connect outposts with underground tunnels (Corridor)
@@ -136,7 +136,7 @@ pub fn generate(config : TundraConfig, rng : @types.RNG) -> TundraResult {
       let mut best_to = 0
       let mut best_dist = 999999
       for fi in 0..<n {
-        if not(connected[fi]) {
+        if !connected[fi] {
           continue
         }
         for ti in 0..<n {
@@ -187,11 +187,11 @@ pub fn generate(config : TundraConfig, rng : @types.RNG) -> TundraResult {
       grid.set(gp.x, gp.y, @types.Goal)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn dist_sq(a : @types.Point, b : @types.Point) -> Int {
+fn dist_sq(a : @types.Point, b : @types.Point) -> Int32 {
   let dx = a.x - b.x
   let dy = a.y - b.y
   dx * dx + dy * dy
@@ -201,7 +201,7 @@ fn dist_sq(a : @types.Point, b : @types.Point) -> Int {
 fn carve_tunnel(
   grid : @types.Grid2D,
   from : @types.Point,
-  to : @types.Point
+  to : @types.Point,
 ) -> Unit {
   let mut x = from.x
   let mut y = from.y
@@ -235,14 +235,10 @@ fn carve_tunnel(
 }
 
 ///|
-fn find_walkable(
-  grid : @types.Grid2D,
-  cx : Int,
-  cy : Int
-) -> @types.Point {
+fn find_walkable(grid : @types.Grid2D, cx : Int32, cy : Int32) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let adx = if dx < 0 { -dx } else { dx }
         let ady = if dy < 0 { -dy } else { dy }
         if adx + ady != radius {
@@ -253,11 +249,11 @@ fn find_walkable(
         if grid.in_bounds(x, y) {
           let t = grid.get(x, y)
           if t == @types.Floor || t == @types.Corridor {
-            return { x, y }
+            return { x, y, }
           }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

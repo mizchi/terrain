@@ -1,12 +1,12 @@
 ///|
 pub(all) struct HilbertConfig {
-  width : Int
-  height : Int
-  order : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  order : Int32
+  corridor_width : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -45,7 +45,7 @@ pub fn generate(config : HilbertConfig, rng : @types.RNG) -> HilbertResult {
     let gx = margin_x + p.x * usable_w / (n - 1).max(1)
     let gy = margin_y + p.y * usable_h / (n - 1).max(1)
     if gx > 0 && gx < config.width - 1 && gy > 0 && gy < config.height - 1 {
-      points.push({ x: gx, y: gy })
+      points.push({ x: gx, y: gy, })
     }
   }
   // Carve corridors along Hilbert path
@@ -59,16 +59,18 @@ pub fn generate(config : HilbertConfig, rng : @types.RNG) -> HilbertResult {
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for p in points {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rx = p.x - rw / 2
     let ry = p.y - rh / 2
-    if rx > 0 && ry > 0 && rx + rw < config.width - 1 && ry + rh < config.height -
-    1 {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    if rx > 0 &&
+      ry > 0 &&
+      rx + rw < config.width - 1 &&
+      ry + rh < config.height - 1 {
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -82,9 +84,9 @@ pub fn generate(config : HilbertConfig, rng : @types.RNG) -> HilbertResult {
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -92,13 +94,17 @@ pub fn generate(config : HilbertConfig, rng : @types.RNG) -> HilbertResult {
   // Place Start and Goal at curve endpoints
   if points.length() > 0 {
     grid.set(points[0].x, points[0].y, @types.Start)
-    grid.set(points[points.length() - 1].x, points[points.length() - 1].y, @types.Goal)
+    grid.set(
+      points[points.length() - 1].x,
+      points[points.length() - 1].y,
+      @types.Goal,
+    )
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn d2xy(n : Int, d : Int) -> @types.Point {
+fn d2xy(n : Int32, d : Int32) -> @types.Point {
   let mut rx = 0
   let mut ry = 0
   let mut x = 0
@@ -107,11 +113,7 @@ fn d2xy(n : Int, d : Int) -> @types.Point {
   let mut s = 1
   while s < n {
     rx = if (dd & 2) != 0 { 1 } else { 0 }
-    ry = if (dd & 1) != 0 {
-      if rx == 0 { 1 } else { 0 }
-    } else {
-      0
-    }
+    ry = if (dd & 1) != 0 { if rx == 0 { 1 } else { 0 } } else { 0 }
     // Rotate
     if ry == 0 {
       if rx == 1 {
@@ -127,7 +129,7 @@ fn d2xy(n : Int, d : Int) -> @types.Point {
     dd = dd / 4
     s = s * 2
   }
-  { x, y }
+  { x, y, }
 }
 
 ///|
@@ -135,7 +137,7 @@ fn carve_line_wide(
   grid : @types.Grid2D,
   from : @types.Point,
   to : @types.Point,
-  _width : Int
+  _width : Int32,
 ) -> Unit {
   let mut x = from.x
   let mut y = from.y

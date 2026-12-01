@@ -1,22 +1,22 @@
 ///|
 pub(all) struct WorleyConfig {
-  width : Int
-  height : Int
-  num_points : Int
+  width : Int32
+  height : Int32
+  num_points : Int32
   threshold : Double
-  use_manhattan : Int
+  use_manhattan : Int32
 }
 
 ///|
 pub fn WorleyConfig::default() -> WorleyConfig {
-  { width: 50, height: 25, num_points: 20, threshold: 0.3, use_manhattan: 1 }
+  { width: 50, height: 25, num_points: 20, threshold: 0.3, use_manhattan: 1, }
 }
 
 ///|
 pub(all) struct WorleyResult {
   grid : @types.Grid2D
   rooms : Array[@types.Room]
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
@@ -34,8 +34,8 @@ pub fn generate(config : WorleyConfig, rng : @types.RNG) -> WorleyResult {
     (config.width + config.height).to_double()
   } else {
     (config.width * config.width + config.height * config.height)
-      .to_double()
-      .sqrt()
+    .to_double()
+    .sqrt()
   }
   let mut open_cells = 0
   // For each cell, compute F1 and F2 distances
@@ -78,7 +78,7 @@ pub fn generate(config : WorleyConfig, rng : @types.RNG) -> WorleyResult {
   if open_cells > 0 {
     place_start_goal(grid, config.width, config.height)
   }
-  { grid, rooms, open_cells }
+  { grid, rooms, open_cells, }
 }
 
 ///|
@@ -91,7 +91,7 @@ fn abs_double(x : Double) -> Double {
 }
 
 ///|
-fn abs_int(x : Int) -> Int {
+fn abs_int(x : Int32) -> Int32 {
   if x < 0 {
     -x
   } else {
@@ -102,8 +102,8 @@ fn abs_int(x : Int) -> Int {
 ///|
 fn find_rooms(
   grid : @types.Grid2D,
-  width : Int,
-  height : Int
+  width : Int32,
+  height : Int32,
 ) -> Array[@types.Room] {
   let visited = Array::make(width * height, false)
   let rooms : Array[@types.Room] = []
@@ -111,7 +111,7 @@ fn find_rooms(
   for y in 1..<(height - 1) {
     for x in 1..<(width - 1) {
       let idx = y * width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         let mut min_x = width
         let mut min_y = height
@@ -151,7 +151,11 @@ fn find_rooms(
 }
 
 ///|
-fn place_start_goal(grid : @types.Grid2D, width : Int, height : Int) -> Unit {
+fn place_start_goal(
+  grid : @types.Grid2D,
+  width : Int32,
+  height : Int32,
+) -> Unit {
   let cx = width / 2
   let cy = height / 2
   let start = find_nearest_floor(grid, cx, cy, width, height)
@@ -172,24 +176,24 @@ fn place_start_goal(grid : @types.Grid2D, width : Int, height : Int) -> Unit {
 ///|
 fn find_nearest_floor(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int,
-  width : Int,
-  height : Int
+  cx : Int32,
+  cy : Int32,
+  width : Int32,
+  height : Int32,
 ) -> @types.Point {
   for radius in 0..<(width + height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         if abs_int(dx) + abs_int(dy) != radius {
           continue
         }
         let x = cx + dx
         let y = cy + dy
         if grid.in_bounds(x, y) && grid.get(x, y) == @types.Floor {
-          return { x, y }
+          return { x, y, }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

@@ -1,12 +1,12 @@
 ///|
 pub(all) struct GravityCollapseConfig {
-  width : Int
-  height : Int
-  num_rooms : Int
-  room_min_size : Int
-  room_max_size : Int
-  corridor_width : Int
-  gap : Int
+  width : Int32
+  height : Int32
+  num_rooms : Int32
+  room_min_size : Int32
+  room_max_size : Int32
+  corridor_width : Int32
+  gap : Int32
 }
 
 ///|
@@ -31,7 +31,7 @@ pub(all) struct GravityCollapseResult {
 ///|
 pub fn generate(
   config : GravityCollapseConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> GravityCollapseResult {
   let w = config.width
   let h = config.height
@@ -86,15 +86,15 @@ pub fn generate(
           break
         }
       }
-      if not(area_clear) {
+      if !area_clear {
         break
       }
     }
-    if not(area_clear) {
+    if !area_clear {
       continue
     }
     // Place the room
-    let rect : @types.Rect = { x: rx, y: land_y, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: land_y, w: rw, h: rh, }
     grid.fill_rect(rect, @types.Floor)
     // Mark occupied
     for cy in land_y..<(land_y + rh) {
@@ -102,7 +102,7 @@ pub fn generate(
         occupied[cy * w + cx] = true
       }
     }
-    rooms.push({ rect, id: room_id })
+    rooms.push({ rect, id: room_id, })
   }
   // Connect adjacent rooms with corridors
   for i in 0..<rooms.length() {
@@ -131,7 +131,7 @@ pub fn generate(
       carve_wide_corridor(grid, c1, c2, config.corridor_width)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -139,14 +139,14 @@ fn carve_wide_corridor(
   grid : @types.Grid2D,
   from : @types.Point,
   to : @types.Point,
-  width : Int
+  width : Int32,
 ) -> Unit {
   let half = width / 2
   // L-shaped corridor: horizontal then vertical
   let mut x = from.x
   let step_x = if to.x > from.x { 1 } else { -1 }
   while x != to.x {
-    for dy in -(half)..=(half) {
+    for dy in -half..<=half {
       if grid.in_bounds(x, from.y + dy) {
         grid.set(x, from.y + dy, @types.Corridor)
       }
@@ -156,7 +156,7 @@ fn carve_wide_corridor(
   let mut y = from.y
   let step_y = if to.y > from.y { 1 } else { -1 }
   while y != to.y {
-    for dx in -(half)..=(half) {
+    for dx in -half..<=half {
       if grid.in_bounds(to.x + dx, y) {
         grid.set(to.x + dx, y, @types.Corridor)
       }

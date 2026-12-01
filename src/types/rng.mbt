@@ -1,15 +1,15 @@
 ///|
 pub(all) struct RNG {
-  mut state : UInt
+  mut state : UInt32
 }
 
 ///|
-pub fn make_rng(seed : UInt) -> RNG {
-  { state: if seed == 0U { 1U } else { seed } }
+pub fn make_rng(seed : UInt32) -> RNG {
+  { state: if seed == 0U { 1U } else { seed }, }
 }
 
 ///|
-pub fn RNG::next(self : RNG) -> UInt {
+pub fn RNG::next(self : RNG) -> UInt32 {
   // xorshift32
   let mut s = self.state
   s = s ^ (s << 13)
@@ -20,7 +20,7 @@ pub fn RNG::next(self : RNG) -> UInt {
 }
 
 ///|
-pub fn RNG::next_int(self : RNG, max : Int) -> Int {
+pub fn RNG::next_int(self : RNG, max : Int32) -> Int32 {
   if max <= 0 {
     return 0
   }
@@ -28,7 +28,7 @@ pub fn RNG::next_int(self : RNG, max : Int) -> Int {
 }
 
 ///|
-pub fn RNG::rand_range(self : RNG, min : Int, max : Int) -> Int {
+pub fn RNG::rand_range(self : RNG, min : Int32, max : Int32) -> Int32 {
   if min >= max {
     return min
   }
@@ -59,10 +59,10 @@ pub fn[T] RNG::rand_shuffle(self : RNG, arr : Array[T]) -> Unit {
 ///|
 pub fn RNG::rand_direction(self : RNG) -> Point {
   let dirs : Array[Point] = [
-    { x: -1, y: 0 },
-    { x: 1, y: 0 },
-    { x: 0, y: -1 },
-    { x: 0, y: 1 },
+    { x: -1, y: 0, },
+    { x: 1, y: 0, },
+    { x: 0, y: -1, },
+    { x: 0, y: 1, },
   ]
   self.rand_pick(dirs)
 }

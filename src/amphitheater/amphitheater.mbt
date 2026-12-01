@@ -1,21 +1,15 @@
 ///|
 pub(all) struct AmphitheaterConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_entrances : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_entrances : Int32
   arena_ratio : Double
 }
 
 ///|
 pub fn AmphitheaterConfig::default() -> AmphitheaterConfig {
-  {
-    width: 48,
-    height: 48,
-    max_height: 6,
-    num_entrances: 4,
-    arena_ratio: 0.3,
-  }
+  { width: 48, height: 48, max_height: 6, num_entrances: 4, arena_ratio: 0.3, }
 }
 
 ///|
@@ -27,7 +21,7 @@ pub(all) struct AmphitheaterResult {
 ///|
 pub fn generate(
   config : AmphitheaterConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> AmphitheaterResult {
   let w = config.width
   let h = config.height
@@ -67,7 +61,8 @@ pub fn generate(
       } else {
         // Seating tiers - height increases from arena to outer wall
         // Map from arena edge (arena_dist=1) to outer edge (dist_norm=1)
-        let tier_t = (dist_norm - config.arena_ratio) / (1.0 - config.arena_ratio)
+        let tier_t = (dist_norm - config.arena_ratio) /
+          (1.0 - config.arena_ratio)
         let tier_idx = (tier_t * num_tiers.to_double()).to_int()
         let clamped_tier = if tier_idx < 0 {
           0
@@ -117,13 +112,11 @@ pub fn generate(
     // Carve a corridor from outer wall to arena
     let corridor_width = 2
     let steps = outer_rx + outer_ry // generous step count
-    for s in 0..=steps {
+    for s in 0..<=steps {
       let t = s.to_double() / steps.to_double()
       let r = outer_rx.to_double() * (1.0 - t) * 0.98
-      let base_x = cx +
-        (r * cos_approx(angle)).to_int()
-      let base_y = cy +
-        (r * sin_approx(angle)).to_int()
+      let base_x = cx + (r * cos_approx(angle)).to_int()
+      let base_y = cy + (r * sin_approx(angle)).to_int()
       // Perpendicular direction for corridor width
       let perp_x = -sin_approx(angle)
       let perp_y = cos_approx(angle)
@@ -142,10 +135,8 @@ pub fn generate(
       }
     }
     // Place a Door at the outer entrance
-    let door_x = cx +
-      ((outer_rx.to_double() * 0.92) * cos_approx(angle)).to_int()
-    let door_y = cy +
-      ((outer_ry.to_double() * 0.92) * sin_approx(angle)).to_int()
+    let door_x = cx + (outer_rx.to_double() * 0.92 * cos_approx(angle)).to_int()
+    let door_y = cy + (outer_ry.to_double() * 0.92 * sin_approx(angle)).to_int()
     if grid.in_bounds(door_x, door_y) {
       grid.set(door_x, door_y, @types.Door)
       grid.set_height(door_x, door_y, config.max_height - 1)
@@ -155,15 +146,14 @@ pub fn generate(
   let num_vip = 2 + rng.next_int(3) // 2-4 VIP rooms
   for vi in 0..<num_vip {
     // Place VIP rooms at various angles, at mid-tier radius
-    let vip_angle = (vi.to_double() + 0.5) * 6.28318 /
+    let vip_angle = (vi.to_double() + 0.5) *
+      6.28318 /
       config.num_entrances.to_double() +
       rng.next_int(100).to_double() * 0.01
     let mid_r_x = (outer_rx.to_double() * 0.65).to_int()
     let mid_r_y = (outer_ry.to_double() * 0.65).to_int()
-    let vip_cx = cx +
-      (mid_r_x.to_double() * cos_approx(vip_angle)).to_int()
-    let vip_cy = cy +
-      (mid_r_y.to_double() * sin_approx(vip_angle)).to_int()
+    let vip_cx = cx + (mid_r_x.to_double() * cos_approx(vip_angle)).to_int()
+    let vip_cy = cy + (mid_r_y.to_double() * sin_approx(vip_angle)).to_int()
     let vip_size = 3 + rng.next_int(2) // 3-4
     let vip_rx = vip_cx - vip_size / 2
     let vip_ry = vip_cy - vip_size / 2
@@ -189,8 +179,8 @@ pub fn generate(
         }
       }
       // Surround with walls
-      for dy in -1..=vip_size {
-        for dx in -1..=vip_size {
+      for dy in -1..<=vip_size {
+        for dx in -1..<=vip_size {
           let px = vip_rx + dx
           let py = vip_ry + dy
           if grid.in_bounds(px, py) {
@@ -211,12 +201,10 @@ pub fn generate(
         grid.set(toward_cx, door_dy, @types.Door)
         grid.set_height(toward_cx, door_dy, vip_height)
       }
-      rooms.push(
-        {
-          rect: { x: vip_rx, y: vip_ry, w: vip_size, h: vip_size },
-          id: room_id,
-        },
-      )
+      rooms.push({
+        rect: { x: vip_rx, y: vip_ry, w: vip_size, h: vip_size, },
+        id: room_id,
+      })
       room_id += 1
     }
   }
@@ -224,16 +212,16 @@ pub fn generate(
   // Start at first entrance
   let start_angle = 0.0
   let start_x = cx +
-    ((outer_rx.to_double() * 0.85) * cos_approx(start_angle)).to_int()
+    (outer_rx.to_double() * 0.85 * cos_approx(start_angle)).to_int()
   let start_y = cy +
-    ((outer_ry.to_double() * 0.85) * sin_approx(start_angle)).to_int()
+    (outer_ry.to_double() * 0.85 * sin_approx(start_angle)).to_int()
   if grid.in_bounds(start_x, start_y) {
     grid.set(start_x, start_y, @types.Start)
   }
   // Goal in arena center
   grid.set(cx, cy, @types.Goal)
   grid.set_height(cx, cy, 0)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|

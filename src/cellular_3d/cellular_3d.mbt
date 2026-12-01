@@ -1,12 +1,12 @@
 ///|
 pub(all) struct Cellular3dConfig {
-  width : Int
-  height : Int
-  depth : Int
+  width : Int32
+  height : Int32
+  depth : Int32
   initial_fill : Double
-  iterations : Int
-  birth : Int
-  survival : Int
+  iterations : Int32
+  birth : Int32
+  survival : Int32
 }
 
 ///|
@@ -25,21 +25,21 @@ pub fn Cellular3dConfig::default() -> Cellular3dConfig {
 ///|
 pub(all) struct Cellular3dResult {
   grid : @types.Grid3D
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
 fn count_wall_neighbors_3d(
   grid : @types.Grid3D,
-  x : Int,
-  y : Int,
-  z : Int
-) -> Int {
+  x : Int32,
+  y : Int32,
+  z : Int32,
+) -> Int32 {
   let mut count = 0
   // Check all 26 neighbors in 3D (3x3x3 cube minus center)
-  for dz in -1..=1 {
-    for dy in -1..=1 {
-      for dx in -1..=1 {
+  for dz in -1..<=1 {
+    for dy in -1..<=1 {
+      for dx in -1..<=1 {
         if dx == 0 && dy == 0 && dz == 0 {
           continue
         }
@@ -68,10 +68,13 @@ fn count_wall_neighbors_3d(
 ///|
 pub fn generate(
   config : Cellular3dConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Cellular3dResult {
   let grid = @types.Grid3D::make(
-    config.width, config.height, config.depth, @types.Wall,
+    config.width,
+    config.height,
+    config.depth,
+    @types.Wall,
   )
   // Random initial fill on all layers
   for z in 0..<config.depth {
@@ -90,7 +93,12 @@ pub fn generate(
     for z in 0..<config.depth {
       old_layers.push(grid.get_layer(z).clone())
     }
-    let old = @types.Grid3D::make(config.width, config.height, config.depth, @types.Wall)
+    let old = @types.Grid3D::make(
+      config.width,
+      config.height,
+      config.depth,
+      @types.Wall,
+    )
     for z in 0..<config.depth {
       for y in 0..<config.height {
         for x in 0..<config.width {
@@ -108,11 +116,9 @@ pub fn generate(
             if walls < config.birth {
               grid.set(x, y, z, @types.Floor)
             }
-          } else {
             // Survival: floor becomes wall if wall neighbors >= survival threshold
-            if walls >= config.survival {
-              grid.set(x, y, z, @types.Wall)
-            }
+          } else if walls >= config.survival {
+            grid.set(x, y, z, @types.Wall)
           }
         }
       }
@@ -129,5 +135,5 @@ pub fn generate(
       }
     }
   }
-  { grid, open_cells }
+  { grid, open_cells, }
 }

@@ -1,13 +1,13 @@
 ///|
 pub(all) struct HexMazeConfig {
-  cols : Int
-  rows : Int
+  cols : Int32
+  rows : Int32
   room_chance : Double
 }
 
 ///|
 pub fn HexMazeConfig::default() -> HexMazeConfig {
-  { cols: 20, rows: 15, room_chance: 0.15 }
+  { cols: 20, rows: 15, room_chance: 0.15, }
 }
 
 ///|
@@ -28,19 +28,19 @@ pub fn generate(config : HexMazeConfig, rng : @types.RNG) -> HexMazeResult {
   visited[start_row * config.cols + start_col] = true
   grid.set(start_col, start_row, @types.Floor)
   // Stack-based DFS
-  let stack : Array[(Int, Int)] = [(start_col, start_row)]
+  let stack : Array[(Int32, Int32)] = [(start_col, start_row)]
   while stack.length() > 0 {
     let top = stack[stack.length() - 1]
     let col = top.0
     let row = top.1
     // Gather unvisited neighbors
     let neighbors = grid.neighbors6(col, row)
-    let unvisited : Array[(Int, Int)] = []
+    let unvisited : Array[(Int32, Int32)] = []
     for n in neighbors {
       let nc = n.0
       let nr = n.1
       let idx = nr * config.cols + nc
-      if not(visited[idx]) {
+      if !visited[idx] {
         unvisited.push((nc, nr))
       }
     }
@@ -59,8 +59,8 @@ pub fn generate(config : HexMazeConfig, rng : @types.RNG) -> HexMazeResult {
       // Chance to create a room at this cell
       if rng.rand_bool(config.room_chance) {
         grid.set(nc, nr, @types.Floor)
-        let rect : @types.Rect = { x: nc, y: nr, w: 1, h: 1 }
-        let room : @types.Room = { rect, id: rooms.length() }
+        let rect : @types.Rect = { x: nc, y: nr, w: 1, h: 1, }
+        let room : @types.Room = { rect, id: rooms.length(), }
         rooms.push(room)
         // Also open up all neighbors of this cell to make a bigger room
         let room_neighbors = grid.neighbors6(nc, nr)
@@ -68,7 +68,7 @@ pub fn generate(config : HexMazeConfig, rng : @types.RNG) -> HexMazeResult {
           let rnc = rn.0
           let rnr = rn.1
           let rn_idx = rnr * config.cols + rnc
-          if not(visited[rn_idx]) {
+          if !visited[rn_idx] {
             visited[rn_idx] = true
             grid.set(rnc, rnr, @types.Floor)
           }
@@ -95,10 +95,14 @@ pub fn generate(config : HexMazeConfig, rng : @types.RNG) -> HexMazeResult {
     }
   }
   grid.set(goal_col, goal_row, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }

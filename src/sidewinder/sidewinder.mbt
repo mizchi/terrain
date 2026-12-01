@@ -1,11 +1,11 @@
 ///|
 pub(all) struct SidewinderConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   carve_chance : Double
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -29,7 +29,7 @@ pub(all) struct SidewinderResult {
 ///|
 pub fn generate(
   config : SidewinderConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> SidewinderResult {
   let w = if config.width % 2 == 0 { config.width - 1 } else { config.width }
   let h = if config.height % 2 == 0 { config.height - 1 } else { config.height }
@@ -45,14 +45,14 @@ pub fn generate(
       let at_east_boundary = col == maze_w - 1
       let at_north_boundary = row == 0
       let should_close = at_east_boundary ||
-        (not(at_north_boundary) && rng.rand_bool(config.carve_chance))
-      if should_close && not(at_north_boundary) {
+        (!at_north_boundary && rng.rand_bool(config.carve_chance))
+      if should_close && !at_north_boundary {
         // Close run: pick random cell in run, carve north
         let pick = rng.rand_range(run_start, col + 1)
         let px = pick * 2 + 1
         grid.set(px, gy - 1, @types.Corridor) // wall above
         run_start = col + 1
-      } else if not(at_east_boundary) {
+      } else if !at_east_boundary {
         // Continue run: carve east
         grid.set(gx + 1, gy, @types.Corridor)
       }
@@ -69,7 +69,7 @@ pub fn generate(
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -77,7 +77,7 @@ pub fn generate(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -91,9 +91,9 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -101,5 +101,5 @@ pub fn generate(
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

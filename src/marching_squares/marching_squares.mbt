@@ -1,11 +1,11 @@
 ///|
 pub(all) struct MarchingSquaresConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   initial_fill : Double
-  ca_iterations : Int
-  birth_threshold : Int
-  survival_threshold : Int
+  ca_iterations : Int32
+  birth_threshold : Int32
+  survival_threshold : Int32
   smooth : Bool
 }
 
@@ -26,15 +26,16 @@ pub fn MarchingSquaresConfig::default() -> MarchingSquaresConfig {
 pub(all) struct MarchingSquaresResult {
   grid : @types.Grid2D
   rooms : Array[@types.Room]
-  open_cells : Int
+  open_cells : Int32
 }
 
 // Run cellular automata (same algorithm as cellular.mbt)
+
 ///|
 fn run_cellular_automata(
   grid : @types.Grid2D,
   config : MarchingSquaresConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   // Random initial fill
   for y in 1..<(config.height - 1) {
@@ -55,11 +56,9 @@ fn run_cellular_automata(
           if walls < config.birth_threshold {
             grid.set(x, y, @types.Floor)
           }
-        } else {
           // Death rule: floor becomes wall if too many walls
-          if walls >= config.survival_threshold {
-            grid.set(x, y, @types.Wall)
-          }
+        } else if walls >= config.survival_threshold {
+          grid.set(x, y, @types.Wall)
         }
       }
     }
@@ -73,9 +72,10 @@ fn run_cellular_automata(
 //   bit2 = bottom-left (x, y+1)
 //   bit3 = bottom-right (x+1, y+1)
 // A bit is 1 if the cell is Floor (or Corridor), 0 if Wall
+
 ///|
-fn is_open(grid : @types.Grid2D, x : Int, y : Int) -> Bool {
-  if not(grid.in_bounds(x, y)) {
+fn is_open(grid : @types.Grid2D, x : Int32, y : Int32) -> Bool {
+  if !grid.in_bounds(x, y) {
     return false
   }
   let tile = grid.get(x, y)
@@ -83,7 +83,7 @@ fn is_open(grid : @types.Grid2D, x : Int, y : Int) -> Bool {
 }
 
 ///|
-fn marching_index(grid : @types.Grid2D, x : Int, y : Int) -> Int {
+fn marching_index(grid : @types.Grid2D, x : Int32, y : Int32) -> Int32 {
   let mut idx = 0
   if is_open(grid, x, y) {
     idx = idx + 1 // bit 0
@@ -103,6 +103,7 @@ fn marching_index(grid : @types.Grid2D, x : Int, y : Int) -> Int {
 // Apply marching squares smoothing
 // For each 2x2 block, determine if transition cells should be
 // smoothed into corridors
+
 ///|
 fn apply_marching_squares(grid : @types.Grid2D) -> Unit {
   // We need a copy to read from while writing
@@ -112,39 +113,33 @@ fn apply_marching_squares(grid : @types.Grid2D) -> Unit {
     for x in 0..<(grid.width - 1) {
       let idx = marching_index(source, x, y)
       match idx {
-        0 => {
+        0 =>
           // 0000: all wall -> keep as wall
           ()
-        }
-        15 => {
+        15 =>
           // 1111: all floor -> keep as floor
           ()
-        }
-        1 => {
+        1 =>
           // 0001: only top-left is floor
           // Smooth: make it a corridor transition
           if grid.in_bounds(x, y) {
             grid.set(x, y, @types.Corridor)
           }
-        }
-        2 => {
+        2 =>
           // 0010: only top-right is floor
           if grid.in_bounds(x + 1, y) {
             grid.set(x + 1, y, @types.Corridor)
           }
-        }
-        4 => {
+        4 =>
           // 0100: only bottom-left is floor
           if grid.in_bounds(x, y + 1) {
             grid.set(x, y + 1, @types.Corridor)
           }
-        }
-        8 => {
+        8 =>
           // 1000: only bottom-right is floor
           if grid.in_bounds(x + 1, y + 1) {
             grid.set(x + 1, y + 1, @types.Corridor)
           }
-        }
         3 => {
           // 0011: top row is floor -> corridor for transition
           if grid.in_bounds(x, y) {
@@ -199,30 +194,27 @@ fn apply_marching_squares(grid : @types.Grid2D) -> Unit {
             grid.set(x + 1, y + 1, @types.Corridor)
           }
         }
-        7 => {
+        7 =>
           // 0111: all but bottom-right -> make bottom-right corridor
-          if grid.in_bounds(x + 1, y + 1) && grid.get(x + 1, y + 1) == @types.Wall {
+          if grid.in_bounds(x + 1, y + 1) &&
+            grid.get(x + 1, y + 1) == @types.Wall {
             grid.set(x + 1, y + 1, @types.Corridor)
           }
-        }
-        11 => {
+        11 =>
           // 1011: all but bottom-left -> make bottom-left corridor
           if grid.in_bounds(x, y + 1) && grid.get(x, y + 1) == @types.Wall {
             grid.set(x, y + 1, @types.Corridor)
           }
-        }
-        13 => {
+        13 =>
           // 1101: all but top-right -> make top-right corridor
           if grid.in_bounds(x + 1, y) && grid.get(x + 1, y) == @types.Wall {
             grid.set(x + 1, y, @types.Corridor)
           }
-        }
-        14 => {
+        14 =>
           // 1110: all but top-left -> make top-left corridor
           if grid.in_bounds(x, y) && grid.get(x, y) == @types.Wall {
             grid.set(x, y, @types.Corridor)
           }
-        }
         _ => ()
       }
     }
@@ -230,6 +222,7 @@ fn apply_marching_squares(grid : @types.Grid2D) -> Unit {
 }
 
 // Smooth pass: any wall surrounded by 6+ floor/corridor neighbors becomes floor
+
 ///|
 fn smooth_pass(grid : @types.Grid2D) -> Unit {
   let old = grid.clone()
@@ -239,8 +232,8 @@ fn smooth_pass(grid : @types.Grid2D) -> Unit {
         continue
       }
       let mut open_count = 0
-      for dy in -1..=1 {
-        for dx in -1..=1 {
+      for dy in -1..<=1 {
+        for dx in -1..<=1 {
           if dx == 0 && dy == 0 {
             continue
           }
@@ -262,15 +255,16 @@ fn smooth_pass(grid : @types.Grid2D) -> Unit {
 }
 
 // Flood fill to find connected regions (for room detection)
+
 ///|
 fn flood_fill_region(
   grid : @types.Grid2D,
   visited : Array[Bool],
-  start_x : Int,
-  start_y : Int
+  start_x : Int32,
+  start_y : Int32,
 ) -> @types.Rect {
   let w = grid.width
-  let stack : Array[(Int, Int)] = [(start_x, start_y)]
+  let stack : Array[(Int32, Int32)] = [(start_x, start_y)]
   visited[start_y * w + start_x] = true
   let mut min_x = start_x
   let mut max_x = start_x
@@ -293,11 +287,11 @@ fn flood_fill_region(
       max_y = cy
     }
     // Check 4 neighbors
-    let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     for d in dirs {
       let nx = cx + d.0
       let ny = cy + d.1
-      if not(grid.in_bounds(nx, ny)) {
+      if !grid.in_bounds(nx, ny) {
         continue
       }
       let idx = ny * w + nx
@@ -311,10 +305,11 @@ fn flood_fill_region(
       }
     }
   }
-  { x: min_x, y: min_y, w: max_x - min_x + 1, h: max_y - min_y + 1 }
+  { x: min_x, y: min_y, w: max_x - min_x + 1, h: max_y - min_y + 1, }
 }
 
 // Find rooms as connected regions of open cells
+
 ///|
 fn find_rooms(grid : @types.Grid2D) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
@@ -333,7 +328,7 @@ fn find_rooms(grid : @types.Grid2D) -> Array[@types.Room] {
       let rect = flood_fill_region(grid, visited, x, y)
       // Only count regions with area >= 4 as rooms
       if rect.w * rect.h >= 4 {
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }
@@ -342,7 +337,7 @@ fn find_rooms(grid : @types.Grid2D) -> Array[@types.Room] {
 }
 
 ///|
-fn count_open_cells(grid : @types.Grid2D) -> Int {
+fn count_open_cells(grid : @types.Grid2D) -> Int32 {
   let mut count = 0
   for y in 0..<grid.height {
     for x in 0..<grid.width {
@@ -358,7 +353,7 @@ fn count_open_cells(grid : @types.Grid2D) -> Int {
 ///|
 pub fn generate(
   config : MarchingSquaresConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> MarchingSquaresResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   // Step 1: Run standard cellular automata
@@ -372,5 +367,5 @@ pub fn generate(
   // Find rooms and count open cells
   let rooms = find_rooms(grid)
   let open_cells = count_open_cells(grid)
-  { grid, rooms, open_cells }
+  { grid, rooms, open_cells, }
 }

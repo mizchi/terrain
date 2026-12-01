@@ -1,11 +1,11 @@
 ///|
 pub(all) struct BfsRoomsConfig {
-  width : Int
-  height : Int
-  num_seeds : Int
-  min_room_size : Int
-  parallel_steps : Int
-  serial_steps : Int
+  width : Int32
+  height : Int32
+  num_seeds : Int32
+  min_room_size : Int32
+  parallel_steps : Int32
+  serial_steps : Int32
   door_chance : Double
   extra_door_chance : Double
 }
@@ -65,7 +65,7 @@ pub fn generate(config : BfsRoomsConfig, rng : @types.RNG) -> BfsRoomsResult {
         // Check if this is a boundary cell (adjacent to different owner)
         let my_owner = owner[y * config.width + x]
         let mut is_boundary = false
-        let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         for d in dirs {
           let nx = x + d.0
           let ny = y + d.1
@@ -106,8 +106,8 @@ pub fn generate(config : BfsRoomsConfig, rng : @types.RNG) -> BfsRoomsResult {
         break
       }
     }
-    if not(in_mst) && rng.rand_bool(config.extra_door_chance) {
-      edges.push({ from: a, to: b })
+    if !in_mst && rng.rand_bool(config.extra_door_chance) {
+      edges.push({ from: a, to: b, })
     }
   }
   // Place doors for each edge
@@ -134,18 +134,22 @@ pub fn generate(config : BfsRoomsConfig, rng : @types.RNG) -> BfsRoomsResult {
     }
     grid.set(seeds[goal_id].x, seeds[goal_id].y, @types.Goal)
   }
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
 fn place_seeds(
   config : BfsRoomsConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Point] {
   let seeds : Array[@types.Point] = []
   let min_dist = ((config.width + config.height) / config.num_seeds).clamp(
@@ -163,8 +167,8 @@ fn place_seeds(
           break
         }
       }
-      if not(too_close) {
-        seeds.push({ x, y })
+      if !too_close {
+        seeds.push({ x, y, })
         break
       }
     }
@@ -175,25 +179,22 @@ fn place_seeds(
 ///|
 fn expand_frontier(
   _grid : @types.Grid2D,
-  owner : Array[Int],
+  owner : Array[Int32],
   frontier : Array[@types.Point],
-  room_id : Int,
-  config : BfsRoomsConfig
+  room_id : Int32,
+  config : BfsRoomsConfig,
 ) -> Unit {
   let next : Array[@types.Point] = []
   for p in frontier {
-    let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     for d in dirs {
       let nx = p.x + d.0
       let ny = p.y + d.1
-      if nx > 0 &&
-        nx < config.width - 1 &&
-        ny > 0 &&
-        ny < config.height - 1 {
+      if nx > 0 && nx < config.width - 1 && ny > 0 && ny < config.height - 1 {
         let idx = ny * config.width + nx
         if owner[idx] < 0 {
           owner[idx] = room_id
-          next.push({ x: nx, y: ny })
+          next.push({ x: nx, y: ny, })
         }
       }
     }
@@ -207,9 +208,9 @@ fn expand_frontier(
 ///|
 fn compute_rooms(
   grid : @types.Grid2D,
-  owner : Array[Int],
-  n : Int,
-  config : BfsRoomsConfig
+  owner : Array[Int32],
+  n : Int32,
+  config : BfsRoomsConfig,
 ) -> Array[@types.Room] {
   ignore(owner)
   ignore(n)
@@ -220,7 +221,7 @@ fn compute_rooms(
   for y in 1..<(config.height - 1) {
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         let mut min_x = config.width
         let mut min_y = config.height
@@ -228,10 +229,18 @@ fn compute_rooms(
         let mut max_y = 0
         for p in comp {
           visited[p.y * config.width + p.x] = true
-          if p.x < min_x { min_x = p.x }
-          if p.y < min_y { min_y = p.y }
-          if p.x > max_x { max_x = p.x }
-          if p.y > max_y { max_y = p.y }
+          if p.x < min_x {
+            min_x = p.x
+          }
+          if p.y < min_y {
+            min_y = p.y
+          }
+          if p.x > max_x {
+            max_x = p.x
+          }
+          if p.y > max_y {
+            max_y = p.y
+          }
         }
         rooms.push({
           rect: {
@@ -251,13 +260,13 @@ fn compute_rooms(
 
 ///|
 fn find_adjacent_pairs(
-  owner : Array[Int],
-  width : Int,
-  height : Int,
-  n : Int
-) -> Array[(Int, Int)] {
+  owner : Array[Int32],
+  width : Int32,
+  height : Int32,
+  n : Int32,
+) -> Array[(Int32, Int32)] {
   let seen = Array::make(n * n, false)
-  let pairs : Array[(Int, Int)] = []
+  let pairs : Array[(Int32, Int32)] = []
   for y in 0..<height {
     for x in 0..<width {
       let r = owner[y * width + x]
@@ -269,7 +278,7 @@ fn find_adjacent_pairs(
         if r2 >= 0 && r2 != r {
           let a = r.min(r2)
           let b = r.max(r2)
-          if not(seen[a * n + b]) {
+          if !seen[a * n + b] {
             seen[a * n + b] = true
             pairs.push((a, b))
           }
@@ -280,7 +289,7 @@ fn find_adjacent_pairs(
         if r2 >= 0 && r2 != r {
           let a = r.min(r2)
           let b = r.max(r2)
-          if not(seen[a * n + b]) {
+          if !seen[a * n + b] {
             seen[a * n + b] = true
             pairs.push((a, b))
           }
@@ -294,8 +303,8 @@ fn find_adjacent_pairs(
 ///|
 fn build_mst(
   seeds : Array[@types.Point],
-  adj : Array[(Int, Int)],
-  n : Int
+  adj : Array[(Int32, Int32)],
+  n : Int32,
 ) -> Array[@types.Edge] {
   if n <= 1 {
     return []
@@ -312,7 +321,7 @@ fn build_mst(
     for pair in adj {
       let a = pair.0
       let b = pair.1
-      if in_tree[a] && not(in_tree[b]) {
+      if in_tree[a] && !in_tree[b] {
         let dist = abs(seeds[a].x - seeds[b].x) + abs(seeds[a].y - seeds[b].y)
         if dist < best_dist {
           best_dist = dist
@@ -320,7 +329,7 @@ fn build_mst(
           best_to = b
           found = true
         }
-      } else if in_tree[b] && not(in_tree[a]) {
+      } else if in_tree[b] && !in_tree[a] {
         let dist = abs(seeds[a].x - seeds[b].x) + abs(seeds[a].y - seeds[b].y)
         if dist < best_dist {
           best_dist = dist
@@ -332,7 +341,7 @@ fn build_mst(
     }
     if found {
       in_tree[best_to] = true
-      edges.push({ from: best_from, to: best_to })
+      edges.push({ from: best_from, to: best_to, })
       tree_size += 1
     } else {
       // Connect nearest unreached seed
@@ -342,7 +351,7 @@ fn build_mst(
       for i in 0..<n {
         if in_tree[i] {
           for j in 0..<n {
-            if not(in_tree[j]) {
+            if !in_tree[j] {
               let dist = abs(seeds[i].x - seeds[j].x) +
                 abs(seeds[i].y - seeds[j].y)
               if dist < min_dist {
@@ -355,7 +364,7 @@ fn build_mst(
         }
       }
       in_tree[min_to] = true
-      edges.push({ from: min_from, to: min_to })
+      edges.push({ from: min_from, to: min_to, })
       tree_size += 1
     }
   }
@@ -365,11 +374,11 @@ fn build_mst(
 ///|
 fn place_door_between(
   grid : @types.Grid2D,
-  owner : Array[Int],
-  a : Int,
-  b : Int,
+  owner : Array[Int32],
+  a : Int32,
+  b : Int32,
   config : BfsRoomsConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   // Find boundary wall cells between regions a and b
   let candidates : Array[@types.Point] = []
@@ -383,7 +392,7 @@ fn place_door_between(
       if cell_owner != a && cell_owner != b {
         continue
       }
-      let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+      let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
       let mut touches_a = cell_owner == a
       let mut touches_b = cell_owner == b
       for d in dirs {
@@ -391,12 +400,16 @@ fn place_door_between(
         let ny = y + d.1
         if grid.in_bounds(nx, ny) {
           let no = owner[ny * config.width + nx]
-          if no == a { touches_a = true }
-          if no == b { touches_b = true }
+          if no == a {
+            touches_a = true
+          }
+          if no == b {
+            touches_b = true
+          }
         }
       }
       if touches_a && touches_b {
-        candidates.push({ x, y })
+        candidates.push({ x, y, })
       }
     }
   }
@@ -407,18 +420,20 @@ fn place_door_between(
 }
 
 ///|
-fn ensure_connectivity(
-  grid : @types.Grid2D,
-  config : BfsRoomsConfig
-) -> Unit {
+fn ensure_connectivity(grid : @types.Grid2D, config : BfsRoomsConfig) -> Unit {
   let visited = Array::make(config.width * config.height, false)
   let components : Array[Array[@types.Point]] = []
   for y in 1..<(config.height - 1) {
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
       let t = grid.get(x, y)
-      if not(visited[idx]) &&
-        (t == @types.Floor || t == @types.Door || t == @types.Start || t == @types.Goal) {
+      if !visited[idx] &&
+        (
+          t == @types.Floor ||
+          t == @types.Door ||
+          t == @types.Start ||
+          t == @types.Goal
+        ) {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * config.width + p.x] = true

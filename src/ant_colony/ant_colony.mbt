@@ -1,14 +1,14 @@
 ///|
 pub(all) struct AntColonyConfig {
-  width : Int
-  height : Int
-  num_ants : Int
-  steps_per_ant : Int
+  width : Int32
+  height : Int32
+  num_ants : Int32
+  steps_per_ant : Int32
   pheromone_strength : Double
   evaporation_rate : Double
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -38,15 +38,12 @@ fn rand_double(rng : @types.RNG) -> Double {
 }
 
 ///|
-pub fn generate(
-  config : AntColonyConfig,
-  rng : @types.RNG
-) -> AntColonyResult {
+pub fn generate(config : AntColonyConfig, rng : @types.RNG) -> AntColonyResult {
   let w = config.width
   let h = config.height
   let grid = @types.Grid2D::make(w, h, @types.Wall)
   let pheromone : Array[Double] = Array::make(w * h, 0.0)
-  let visit_count : Array[Int] = Array::make(w * h, 0)
+  let visit_count : Array[Int32] = Array::make(w * h, 0)
   // Run each ant
   for _ant in 0..<config.num_ants {
     // Random start position (avoid edges)
@@ -57,9 +54,9 @@ pub fn generate(
     visit_count[ay * w + ax] = visit_count[ay * w + ax] + 1
     for _step in 0..<config.steps_per_ant {
       // Gather pheromone weights for 4 directions
-      let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+      let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
       let weights : Array[Double] = []
-      let valid_dirs : Array[(Int, Int)] = []
+      let valid_dirs : Array[(Int32, Int32)] = []
       for d in dirs {
         let nx = ax + d.0
         let ny = ay + d.1
@@ -93,7 +90,8 @@ pub fn generate(
       ax = ax + dir.0
       ay = ay + dir.1
       grid.set(ax, ay, @types.Floor)
-      pheromone[ay * w + ax] = pheromone[ay * w + ax] + config.pheromone_strength
+      pheromone[ay * w + ax] = pheromone[ay * w + ax] +
+        config.pheromone_strength
       visit_count[ay * w + ax] = visit_count[ay * w + ax] + 1
     }
     // Evaporate pheromones after each ant
@@ -108,14 +106,20 @@ pub fn generate(
     for cx in 2..<(w - 2) {
       if visit_count[cy * w + cx] > config.num_ants * 2 {
         if rng.rand_bool(config.room_chance) {
-          let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
-          let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
+          let rw = rng.rand_range(
+            config.room_min_size,
+            config.room_max_size + 1,
+          )
+          let rh = rng.rand_range(
+            config.room_min_size,
+            config.room_max_size + 1,
+          )
           let rx = cx - rw / 2
           let ry = cy - rh / 2
           // Check bounds
           if rx >= 1 && ry >= 1 && rx + rw < w - 1 && ry + rh < h - 1 {
             // Check no overlap with existing rooms
-            let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+            let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
             let mut overlaps = false
             for r in rooms {
               if r.rect.intersects(rect) {
@@ -123,9 +127,9 @@ pub fn generate(
                 break
               }
             }
-            if not(overlaps) {
+            if !overlaps {
               grid.fill_rect(rect, @types.Floor)
-              rooms.push({ rect, id: room_id })
+              rooms.push({ rect, id: room_id, })
               room_id = room_id + 1
             }
           }
@@ -133,5 +137,5 @@ pub fn generate(
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,6 +1,6 @@
 ///|
 extern "js" fn js_export_generate(
-  f : (Int, Int, Int, Int) -> String,
+  f : (Int32, Int32, Int32, Int32) -> String,
 ) -> Unit =
   #| (f) => { globalThis.__terrain_generate = f; }
 
@@ -13,7 +13,7 @@ extern "js" fn js_set_metrics(json : String) -> Unit =
   #| (json) => { globalThis.__terrain_metrics = json; }
 
 ///|
-extern "js" fn js_get_param(index : Int, default_val : Double) -> Double =
+extern "js" fn js_get_param(index : Int32, default_val : Double) -> Double =
   #| (i, d) => { const p = globalThis.__terrain_params; return (p && i < p.length) ? p[i] : d; }
 
 ///|
@@ -21,19 +21,27 @@ extern "js" fn js_set_render_mode(mode : String) -> Unit =
   #| (m) => { globalThis.__terrain_render_mode = m; }
 
 ///|
-extern "js" fn js_set_hex_info(cols : Int, rows : Int, orientation : Int) -> Unit =
+extern "js" fn js_set_hex_info(
+  cols : Int32,
+  rows : Int32,
+  orientation : Int32,
+) -> Unit =
   #| (c, r, o) => { globalThis.__terrain_hex_info = { cols: c, rows: r, orientation: o }; }
 
 ///|
-extern "js" fn js_set_3d_info(width : Int, height : Int, depth : Int) -> Unit =
+extern "js" fn js_set_3d_info(
+  width : Int32,
+  height : Int32,
+  depth : Int32,
+) -> Unit =
   #| (w, h, d) => { globalThis.__terrain_3d_info = { width: w, height: h, depth: d }; }
 
 ///|
-extern "js" fn js_set_heights(csv : String, max_h : Int) -> Unit =
+extern "js" fn js_set_heights(csv : String, max_h : Int32) -> Unit =
   #| (csv, m) => { globalThis.__terrain_heights = csv; globalThis.__terrain_max_height = m; }
 
 ///|
-fn tile_to_int(tile : @types.Tile) -> Int {
+fn tile_to_int(tile : @types.Tile) -> Int32 {
   match tile {
     Floor => 0
     Wall => 1
@@ -50,7 +58,7 @@ fn tile_to_int(tile : @types.Tile) -> Int {
 
 ///|
 fn metrics_to_json(metrics : @types.GridMetrics) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   buf.write_string("{\"open_ratio\":")
   buf.write_string(metrics.open_ratio.to_string())
   buf.write_string(",\"room_count\":")
@@ -66,17 +74,17 @@ fn metrics_to_json(metrics : @types.GridMetrics) -> String {
 }
 
 ///|
-fn p(index : Int, default_val : Double) -> Double {
+fn p(index : Int32, default_val : Double) -> Double {
   js_get_param(index, default_val)
 }
 
 ///|
-fn pi(index : Int, default_val : Int) -> Int {
+fn pi(index : Int32, default_val : Int32) -> Int32 {
   js_get_param(index, default_val.to_double()).to_int()
 }
 
 ///|
-fn finish(grid : @types.Grid2D, room_count : Int) -> String {
+fn finish(grid : @types.Grid2D, room_count : Int32) -> String {
   js_set_render_mode("grid2d")
   js_set_cells(grid_to_cells_csv_raw(grid.cells))
   let metrics = @types.compute_metrics(grid, room_count)
@@ -85,7 +93,7 @@ fn finish(grid : @types.Grid2D, room_count : Int) -> String {
 }
 
 ///|
-fn finish_hex(hex : @types.HexGrid, room_count : Int) -> String {
+fn finish_hex(hex : @types.HexGrid, room_count : Int32) -> String {
   js_set_render_mode("hex")
   js_set_hex_info(hex.cols, hex.rows, hex.orientation)
   js_set_cells(grid_to_cells_csv_raw(hex.cells))
@@ -96,11 +104,11 @@ fn finish_hex(hex : @types.HexGrid, room_count : Int) -> String {
 }
 
 ///|
-fn finish_3d(grid3d : @types.Grid3D, room_count : Int) -> String {
+fn finish_3d(grid3d : @types.Grid3D, room_count : Int32) -> String {
   js_set_render_mode("grid3d")
   js_set_3d_info(grid3d.width, grid3d.height, grid3d.depth)
   // Send all layers as CSV separated by semicolons
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for z in 0..<grid3d.depth {
     if z > 0 {
       buf.write_char(';')
@@ -121,10 +129,10 @@ fn finish_3d(grid3d : @types.Grid3D, room_count : Int) -> String {
 }
 
 ///|
-fn finish_quarter(hg : @types.HeightGrid, room_count : Int) -> String {
+fn finish_quarter(hg : @types.HeightGrid, room_count : Int32) -> String {
   js_set_render_mode("quarter")
   // Send heights as CSV
-  let hbuf = StringBuilder::new()
+  let hbuf = StringBuilder::StringBuilder()
   for i in 0..<hg.heights.length() {
     if i > 0 {
       hbuf.write_char(',')
@@ -141,7 +149,7 @@ fn finish_quarter(hg : @types.HeightGrid, room_count : Int) -> String {
 
 ///|
 fn grid_to_cells_csv_raw(cells : Array[@types.Tile]) -> String {
-  let buf = StringBuilder::new()
+  let buf = StringBuilder::StringBuilder()
   for i in 0..<cells.length() {
     if i > 0 {
       buf.write_char(',')
@@ -152,17 +160,17 @@ fn grid_to_cells_csv_raw(cells : Array[@types.Tile]) -> String {
 }
 
 ///|
-fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
+fn dispatch(
+  algo_id : Int32,
+  seed : Int32,
+  width : Int32,
+  height : Int32,
+) -> String {
   let rng = @types.make_rng(seed.reinterpret_as_uint())
   match algo_id {
     0 => {
       let r = @drunkard.generate(
-        {
-          width,
-          height,
-          fill_ratio: p(0, 0.4),
-          max_steps: pi(1, 5000),
-        },
+        { width, height, fill_ratio: p(0, 0.4), max_steps: pi(1, 5000), },
         rng,
       )
       finish(r.grid, 0)
@@ -183,7 +191,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     }
     2 => {
       let r = @bsp.generate(
-        { width, height, min_room_size: pi(0, 4), max_depth: pi(1, 4) },
+        { width, height, min_room_size: pi(0, 4), max_depth: pi(1, 4), },
         rng,
       )
       finish(r.grid, r.rooms.length())
@@ -216,10 +224,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       finish(r.grid, r.rooms.length())
     }
     5 => {
-      let r = @wfc.generate(
-        { width, height, max_retries: pi(0, 10) },
-        rng,
-      )
+      let r = @wfc.generate({ width, height, max_retries: pi(0, 10), }, rng)
       finish(r.grid, 0)
     }
     6 => {
@@ -607,7 +612,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     }
     31 => {
       let r = @prefab.generate(
-        { width, height, num_prefabs: pi(0, 12), max_attempts: pi(1, 100) },
+        { width, height, num_prefabs: pi(0, 12), max_attempts: pi(1, 100), },
         rng,
       )
       finish(r.grid, r.rooms.length())
@@ -1163,10 +1168,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     69 => {
       let cols = pi(0, 20)
       let rows = pi(1, 15)
-      let r = @hex_maze.generate(
-        { cols, rows, room_chance: p(2, 0.15) },
-        rng,
-      )
+      let r = @hex_maze.generate({ cols, rows, room_chance: p(2, 0.15), }, rng)
       finish_hex(r.grid, r.rooms.length())
     }
     70 => {
@@ -1189,7 +1191,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       let cols = pi(0, 20)
       let rows = pi(1, 15)
       let r = @hex_voronoi.generate(
-        { cols, rows, num_seeds: pi(2, 6), shrink: pi(3, 1) },
+        { cols, rows, num_seeds: pi(2, 6), shrink: pi(3, 1), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1197,17 +1199,14 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     72 => {
       let cols = pi(0, 20)
       let rows = pi(1, 15)
-      let r = @hex_wfc.generate(
-        { cols, rows, max_retries: pi(2, 10) },
-        rng,
-      )
+      let r = @hex_wfc.generate({ cols, rows, max_retries: pi(2, 10), }, rng)
       finish_hex(r.grid, 0)
     }
     73 => {
       let cols = pi(0, 20)
       let rows = pi(1, 15)
       let r = @hex_spiral.generate(
-        { cols, rows, spacing: pi(2, 2), room_chance: p(3, 0.2) },
+        { cols, rows, spacing: pi(2, 2), room_chance: p(3, 0.2), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1216,7 +1215,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       let cols = pi(0, 20)
       let rows = pi(1, 15)
       let r = @hex_territory.generate(
-        { cols, rows, num_factions: pi(2, 4), aggression: p(3, 0.3) },
+        { cols, rows, num_factions: pi(2, 4), aggression: p(3, 0.3), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1278,24 +1277,14 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     }
     79 => {
       let r = @layered_caves.generate(
-        {
-          width,
-          height,
-          depth: pi(0, 3),
-          connectivity: p(1, 0.3),
-        },
+        { width, height, depth: pi(0, 3), connectivity: p(1, 0.3), },
         rng,
       )
       finish_3d(r.grid, r.open_cells)
     }
     80 => {
       let r = @maze_3d.generate(
-        {
-          width,
-          height,
-          depth: pi(0, 3),
-          up_chance: p(1, 0.2),
-        },
+        { width, height, depth: pi(0, 3), up_chance: p(1, 0.2), },
         rng,
       )
       finish_3d(r.grid, r.rooms.length())
@@ -1461,24 +1450,14 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     }
     93 => {
       let r = @continent.generate(
-        {
-          width,
-          height,
-          land_ratio: p(0, 0.5),
-          num_biomes: pi(1, 4),
-        },
+        { width, height, land_ratio: p(0, 0.5), num_biomes: pi(1, 4), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     94 => {
       let r = @ecosystem.generate(
-        {
-          width,
-          height,
-          num_zones: pi(0, 3),
-          zone_size: pi(1, 8),
-        },
+        { width, height, num_zones: pi(0, 3), zone_size: pi(1, 8), },
         rng,
       )
       finish(r.grid, r.rooms.length())
@@ -1498,60 +1477,35 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     }
     96 => {
       let r = @swamp.generate(
-        {
-          width,
-          height,
-          water_ratio: p(0, 0.4),
-          path_count: pi(1, 3),
-        },
+        { width, height, water_ratio: p(0, 0.4), path_count: pi(1, 3), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     97 => {
       let r = @desert_oasis.generate(
-        {
-          width,
-          height,
-          num_oases: pi(0, 5),
-          dune_density: p(1, 0.2),
-        },
+        { width, height, num_oases: pi(0, 5), dune_density: p(1, 0.2), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     98 => {
       let r = @tundra.generate(
-        {
-          width,
-          height,
-          num_outposts: pi(0, 6),
-          tunnel_chance: p(1, 0.5),
-        },
+        { width, height, num_outposts: pi(0, 6), tunnel_chance: p(1, 0.5), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     99 => {
       let r = @sokoban.generate(
-        {
-          width,
-          height,
-          num_rooms: pi(0, 6),
-          blocks_per_room: pi(1, 3),
-        },
+        { width, height, num_rooms: pi(0, 6), blocks_per_room: pi(1, 3), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     100 => {
       let r = @oneway_gate.generate(
-        {
-          width,
-          height,
-          num_rooms: pi(0, 10),
-          branch_factor: pi(1, 2),
-        },
+        { width, height, num_rooms: pi(0, 10), branch_factor: pi(1, 2), },
         rng,
       )
       finish(r.grid, r.rooms.length())
@@ -1570,36 +1524,21 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     }
     102 => {
       let r = @lock_cascade.generate(
-        {
-          width,
-          height,
-          chain_length: pi(0, 6),
-          side_room_chance: p(1, 0.3),
-        },
+        { width, height, chain_length: pi(0, 6), side_room_chance: p(1, 0.3), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     103 => {
       let r = @gravity_puzzle.generate(
-        {
-          width,
-          height,
-          num_platforms: pi(0, 10),
-          inversion_y: p(1, 0.5),
-        },
+        { width, height, num_platforms: pi(0, 10), inversion_y: p(1, 0.5), },
         rng,
       )
       finish(r.grid, r.rooms.length())
     }
     104 => {
       let r = @mirror_dungeon.generate(
-        {
-          width,
-          height,
-          num_rooms: pi(0, 6),
-          corruption: p(1, 0.15),
-        },
+        { width, height, num_rooms: pi(0, 6), corruption: p(1, 0.15), },
         rng,
       )
       finish(r.grid, r.rooms.length())
@@ -1609,7 +1548,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       let cols = pi(0, 25)
       let rows = pi(1, 20)
       let r = @hex_river_delta.generate(
-        { cols, rows, num_sources: pi(2, 3), branch_chance: p(3, 0.4) },
+        { cols, rows, num_sources: pi(2, 3), branch_chance: p(3, 0.4), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1618,7 +1557,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       let cols = pi(0, 25)
       let rows = pi(1, 20)
       let r = @hex_fortress.generate(
-        { cols, rows, num_walls: pi(2, 3), gate_count: pi(3, 2) },
+        { cols, rows, num_walls: pi(2, 3), gate_count: pi(3, 2), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1627,7 +1566,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       let cols = pi(0, 25)
       let rows = pi(1, 20)
       let r = @hex_biome.generate(
-        { cols, rows, num_regions: pi(2, 6), road_chance: p(3, 0.5) },
+        { cols, rows, num_regions: pi(2, 6), road_chance: p(3, 0.5), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1636,7 +1575,7 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
       let cols = pi(0, 30)
       let rows = pi(1, 25)
       let r = @hex_snowflake.generate(
-        { cols, rows, depth: pi(2, 4), branch_ratio: p(3, 0.6) },
+        { cols, rows, depth: pi(2, 4), branch_ratio: p(3, 0.6), },
         rng,
       )
       finish_hex(r.grid, r.rooms.length())
@@ -1644,24 +1583,14 @@ fn dispatch(algo_id : Int, seed : Int, width : Int, height : Int) -> String {
     // === 3D Add (109-112) ===
     109 => {
       let r = @underwater_base.generate(
-        {
-          width,
-          height,
-          depth: pi(0, 4),
-          room_density: p(1, 0.4),
-        },
+        { width, height, depth: pi(0, 4), room_density: p(1, 0.4), },
         rng,
       )
       finish_3d(r.grid, r.rooms.length())
     }
     110 => {
       let r = @tree_roots.generate(
-        {
-          width,
-          height,
-          depth: pi(0, 4),
-          branch_chance: p(1, 0.4),
-        },
+        { width, height, depth: pi(0, 4), branch_chance: p(1, 0.4), },
         rng,
       )
       finish_3d(r.grid, r.rooms.length())

@@ -1,14 +1,14 @@
 ///|
 pub(all) struct GravityPuzzleConfig {
-  width : Int
-  height : Int
-  num_platforms : Int
+  width : Int32
+  height : Int32
+  num_platforms : Int32
   inversion_y : Double
 }
 
 ///|
 pub fn GravityPuzzleConfig::default() -> GravityPuzzleConfig {
-  { width: 50, height: 30, num_platforms: 10, inversion_y: 0.5 }
+  { width: 50, height: 30, num_platforms: 10, inversion_y: 0.5, }
 }
 
 ///|
@@ -17,14 +17,15 @@ pub(all) struct GravityPuzzleResult {
   rooms : Array[@types.Room]
 }
 
-///| Place a normal-gravity platform (floor on wall base):
+///|
+/// Place a normal-gravity platform (floor on wall base):
 /// Wall row at bottom, Floor row(s) on top
 fn place_normal_platform(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  pw : Int,
-  ph : Int
+  x : Int32,
+  y : Int32,
+  pw : Int32,
+  ph : Int32,
 ) -> Unit {
   // Base wall row at bottom
   for dx in 0..<pw {
@@ -45,14 +46,15 @@ fn place_normal_platform(
   }
 }
 
-///| Place an inverted-gravity platform (floor on ceiling):
+///|
+/// Place an inverted-gravity platform (floor on ceiling):
 /// Wall row at top, Floor row(s) hanging below
 fn place_inverted_platform(
   grid : @types.Grid2D,
-  x : Int,
-  y : Int,
-  pw : Int,
-  ph : Int
+  x : Int32,
+  y : Int32,
+  pw : Int32,
+  ph : Int32,
 ) -> Unit {
   // Ceiling wall row at top
   for dx in 0..<pw {
@@ -73,27 +75,29 @@ fn place_inverted_platform(
   }
 }
 
-///| Place a vertical ladder (Corridor tiles) connecting two y positions
+///|
+/// Place a vertical ladder (Corridor tiles) connecting two y positions
 fn place_ladder(
   grid : @types.Grid2D,
-  x : Int,
-  y_start : Int,
-  y_end : Int
+  x : Int32,
+  y_start : Int32,
+  y_end : Int32,
 ) -> Unit {
   let y_min = if y_start < y_end { y_start } else { y_end }
   let y_max = if y_start > y_end { y_start } else { y_end }
-  for y in y_min..=y_max {
+  for y in y_min..<=y_max {
     if grid.in_bounds(x, y) {
       grid.set(x, y, @types.Corridor)
     }
   }
 }
 
-///| Place water at the boundary between normal and inverted zones
+///|
+/// Place water at the boundary between normal and inverted zones
 fn place_water_boundary(
   grid : @types.Grid2D,
-  width : Int,
-  boundary_y : Int
+  width : Int32,
+  boundary_y : Int32,
 ) -> Unit {
   for x in 0..<width {
     if grid.in_bounds(x, boundary_y) && grid.get(x, boundary_y) == @types.Empty {
@@ -114,7 +118,7 @@ fn place_water_boundary(
 ///|
 pub fn generate(
   config : GravityPuzzleConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> GravityPuzzleResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Empty)
   let rooms : Array[@types.Room] = []
@@ -139,7 +143,7 @@ pub fn generate(
         continue
       }
       // Check for overlap with existing rooms
-      let rect : @types.Rect = { x: px, y: py, w: pw, h: platform_h }
+      let rect : @types.Rect = { x: px, y: py, w: pw, h: platform_h, }
       let mut overlaps = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -153,20 +157,20 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         place_normal_platform(grid, px, py, pw, platform_h)
-        rooms.push({ rect, id: rooms.length() })
+        rooms.push({ rect, id: rooms.length(), })
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       let px = rng.rand_range(1, config.width - pw - 1)
       let py = rng.rand_range(2, boundary_y - platform_h - 1)
       let safe_py = if py < 1 { 2 } else { py }
-      let rect : @types.Rect = { x: px, y: safe_py, w: pw, h: platform_h }
+      let rect : @types.Rect = { x: px, y: safe_py, w: pw, h: platform_h, }
       place_normal_platform(grid, px, safe_py, pw, platform_h)
-      rooms.push({ rect, id: rooms.length() })
+      rooms.push({ rect, id: rooms.length(), })
     }
   }
   // Place inverted gravity platforms in lower half
@@ -180,7 +184,7 @@ pub fn generate(
       if py >= config.height - platform_h {
         continue
       }
-      let rect : @types.Rect = { x: px, y: py, w: pw, h: platform_h }
+      let rect : @types.Rect = { x: px, y: py, w: pw, h: platform_h, }
       let mut overlaps = false
       for existing in rooms {
         let padded : @types.Rect = {
@@ -194,14 +198,14 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         place_inverted_platform(grid, px, py, pw, platform_h)
-        rooms.push({ rect, id: rooms.length() })
+        rooms.push({ rect, id: rooms.length(), })
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       let px = rng.rand_range(1, config.width - pw - 1)
       let py = rng.rand_range(boundary_y + 2, config.height - platform_h - 1)
       let safe_py = if py >= config.height - platform_h {
@@ -209,9 +213,9 @@ pub fn generate(
       } else {
         py
       }
-      let rect : @types.Rect = { x: px, y: safe_py, w: pw, h: platform_h }
+      let rect : @types.Rect = { x: px, y: safe_py, w: pw, h: platform_h, }
       place_inverted_platform(grid, px, safe_py, pw, platform_h)
-      rooms.push({ rect, id: rooms.length() })
+      rooms.push({ rect, id: rooms.length(), })
     }
   }
   // Place ladders connecting some platforms vertically
@@ -263,5 +267,5 @@ pub fn generate(
       grid.set(goal_pos.x, goal_pos.y, @types.Goal)
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

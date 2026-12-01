@@ -1,10 +1,10 @@
 ///|
 pub(all) struct HuntAndKillConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -27,7 +27,7 @@ pub(all) struct HuntAndKillResult {
 ///|
 pub fn generate(
   config : HuntAndKillConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> HuntAndKillResult {
   let w = if config.width % 2 == 0 { config.width - 1 } else { config.width }
   let h = if config.height % 2 == 0 { config.height - 1 } else { config.height }
@@ -41,15 +41,15 @@ pub fn generate(
   let mut cur_row = rng.next_int(maze_h)
   visited[cur_row * maze_w + cur_col] = true
   grid.set(cur_col * 2 + 1, cur_row * 2 + 1, @types.Corridor)
-  let dirs : Array[(Int, Int)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
+  let dirs : Array[(Int32, Int32)] = [(0, -1), (0, 1), (-1, 0), (1, 0)]
   let mut done = false
-  while not(done) {
+  while !done {
     // Walk phase: try to move to a random unvisited neighbor
     let mut walked = true
     while walked {
       walked = false
       // Collect unvisited neighbors
-      let neighbors : Array[(Int, Int)] = []
+      let neighbors : Array[(Int32, Int32)] = []
       for d in dirs {
         let nc = cur_col + d.0
         let nr = cur_row + d.1
@@ -57,7 +57,7 @@ pub fn generate(
           nc < maze_w &&
           nr >= 0 &&
           nr < maze_h &&
-          not(visited[nr * maze_w + nc]) {
+          !visited[nr * maze_w + nc] {
           neighbors.push((nc, nr))
         }
       }
@@ -88,7 +88,7 @@ pub fn generate(
           continue
         }
         // Check if this unvisited cell has a visited neighbor
-        let visited_neighbors : Array[(Int, Int)] = []
+        let visited_neighbors : Array[(Int32, Int32)] = []
         for d in dirs {
           let nc = col + d.0
           let nr = row + d.1
@@ -122,7 +122,7 @@ pub fn generate(
         break
       }
     }
-    if not(found) {
+    if !found {
       done = true
     }
   }
@@ -131,23 +131,23 @@ pub fn generate(
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn place_rooms(
   grid : @types.Grid2D,
-  w : Int,
-  h : Int,
+  w : Int32,
+  h : Int32,
   config : HuntAndKillConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let maze_w = (w - 1) / 2
   let maze_h = (h - 1) / 2
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -155,7 +155,7 @@ fn place_rooms(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -169,9 +169,9 @@ fn place_rooms(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }

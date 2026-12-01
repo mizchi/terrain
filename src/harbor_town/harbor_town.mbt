@@ -1,8 +1,8 @@
 ///|
 pub(all) struct HarborTownConfig {
-  width : Int
-  height : Int
-  max_height : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
   water_ratio : Double
   building_density : Double
 }
@@ -27,7 +27,7 @@ pub(all) struct HarborTownResult {
 ///|
 pub fn generate(
   config : HarborTownConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> HarborTownResult {
   let w = config.width
   let h = config.height
@@ -105,18 +105,19 @@ pub fn generate(
   }
   // Create contour streets running roughly horizontal (along height levels)
   // Streets are placed at each height level boundary
-  for level in 1..=config.max_height {
+  for level in 1..<=config.max_height {
     for y in 0..<h {
       let coast_x = smoothed[y]
       let land_width = w - coast_x
       // Find x position where height transitions to this level
       let transition_x = coast_x +
-        (level.to_double() / config.max_height.to_double() *
+        (level.to_double() /
+        config.max_height.to_double() *
         land_width.to_double()).to_int()
       // Place a horizontal street corridor near this transition
       let street_x_start = (transition_x - 1).max(coast_x)
       let street_x_end = (transition_x + 1).min(w - 1)
-      for x in street_x_start..=street_x_end {
+      for x in street_x_start..<=street_x_end {
         if grid.in_bounds(x, y) {
           let tile = grid.get(x, y)
           if tile == @types.Floor {
@@ -151,7 +152,7 @@ pub fn generate(
   let max_attempts = w * h / 4
   while attempts < max_attempts {
     attempts += 1
-    if not(rng.rand_bool(config.building_density)) {
+    if !rng.rand_bool(config.building_density) {
       continue
     }
     let bw = rng.rand_range(min_building, max_building + 1)
@@ -168,9 +169,12 @@ pub fn generate(
         let py = by + dy
         if grid.in_bounds(px, py) {
           let tile = grid.get(px, py)
-          if tile == @types.Water || tile == @types.Corridor ||
-            tile == @types.Wall || tile == @types.Door ||
-            tile == @types.Start || tile == @types.Goal {
+          if tile == @types.Water ||
+            tile == @types.Corridor ||
+            tile == @types.Wall ||
+            tile == @types.Door ||
+            tile == @types.Start ||
+            tile == @types.Goal {
             valid = false
           }
           total_height += grid.get_height(px, py)
@@ -180,11 +184,11 @@ pub fn generate(
         }
       }
     }
-    if not(valid) || count == 0 {
+    if !valid || count == 0 {
       continue
     }
     // Check no overlap with existing buildings
-    let building_rect : @types.Rect = { x: bx, y: by, w: bw, h: bh }
+    let building_rect : @types.Rect = { x: bx, y: by, w: bw, h: bh, }
     let mut overlaps = false
     for existing in rooms {
       let expanded : @types.Rect = {
@@ -231,7 +235,7 @@ pub fn generate(
       grid.set(door_x, door_y, @types.Door)
       grid.set_height(door_x, door_y, avg_h)
     }
-    rooms.push({ rect: building_rect, id: room_id })
+    rooms.push({ rect: building_rect, id: room_id, })
     room_id += 1
   }
   // Place Start at the dock area
@@ -249,5 +253,5 @@ pub fn generate(
     grid.set(goal_x, goal_y, @types.Goal)
   }
   ignore(room_id)
-  { grid, rooms }
+  { grid, rooms, }
 }

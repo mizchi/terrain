@@ -1,16 +1,16 @@
 ///|
 pub(all) struct TunnelerConfig {
-  width : Int
-  height : Int
-  num_tunnelers : Int
-  tunnel_length : Int
-  initial_width : Int
-  max_width : Int
+  width : Int32
+  height : Int32
+  num_tunnelers : Int32
+  tunnel_length : Int32
+  initial_width : Int32
+  max_width : Int32
   turn_chance : Double
   width_change_chance : Double
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -38,11 +38,11 @@ pub(all) struct TunnelerResult {
 
 ///|
 priv struct TunnelerAgent {
-  mut x : Int
-  mut y : Int
-  mut dx : Int
-  mut dy : Int
-  mut corridor_width : Int
+  mut x : Int32
+  mut y : Int32
+  mut dx : Int32
+  mut dy : Int32
+  mut corridor_width : Int32
   mut turn_chance : Double
   mut room_chance : Double
 }
@@ -56,7 +56,7 @@ pub fn generate(config : TunnelerConfig, rng : @types.RNG) -> TunnelerResult {
   let cy = config.height / 2
   // Create tunnelers from center with different directions
   let agents : Array[TunnelerAgent] = []
-  let dirs : Array[(Int, Int)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+  let dirs : Array[(Int32, Int32)] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
   for i in 0..<config.num_tunnelers {
     let d = dirs[i % dirs.length()]
     agents.push({
@@ -80,9 +80,9 @@ pub fn generate(config : TunnelerConfig, rng : @types.RNG) -> TunnelerResult {
         let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
         let rx = (agent.x - rw / 2).clamp(min=1, max=config.width - rw - 1)
         let ry = (agent.y - rh / 2).clamp(min=1, max=config.height - rh - 1)
-        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
         // Increase room chance as agent moves farther
         let rc = agent.room_chance * 1.05
@@ -91,7 +91,9 @@ pub fn generate(config : TunnelerConfig, rng : @types.RNG) -> TunnelerResult {
       // Maybe change width (evolving parameter)
       if rng.rand_bool(config.width_change_chance) {
         if rng.rand_bool(0.6) {
-          agent.corridor_width = (agent.corridor_width + 1).min(config.max_width)
+          agent.corridor_width = (agent.corridor_width + 1).min(
+            config.max_width,
+          )
         } else {
           agent.corridor_width = (agent.corridor_width - 1).max(1)
         }
@@ -119,7 +121,7 @@ pub fn generate(config : TunnelerConfig, rng : @types.RNG) -> TunnelerResult {
   grid.set(cx, cy, @types.Start)
   let filled = @types.flood_fill(grid, cx, cy)
   let mut max_dist = 0
-  let mut goal : @types.Point = { x: cx, y: cy }
+  let mut goal : @types.Point = { x: cx, y: cy, }
   for p in filled {
     let dist = abs(p.x - cx) + abs(p.y - cy)
     if dist > max_dist {
@@ -128,22 +130,34 @@ pub fn generate(config : TunnelerConfig, rng : @types.RNG) -> TunnelerResult {
     }
   }
   grid.set(goal.x, goal.y, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn carve_wide(grid : @types.Grid2D, x : Int, y : Int, width : Int) -> Unit {
+fn carve_wide(
+  grid : @types.Grid2D,
+  x : Int32,
+  y : Int32,
+  width : Int32,
+) -> Unit {
   let half = width / 2
-  for dy in -half..=half {
-    for dx in -half..=half {
+  for dy in -half..<=half {
+    for dx in -half..<=half {
       let nx = x + dx
       let ny = y + dy
-      if grid.in_bounds(nx, ny) && nx > 0 && ny > 0 && nx < grid.width - 1 &&
+      if grid.in_bounds(nx, ny) &&
+        nx > 0 &&
+        ny > 0 &&
+        nx < grid.width - 1 &&
         ny < grid.height - 1 {
         if grid.get(nx, ny) == @types.Wall {
           grid.set(nx, ny, @types.Corridor)

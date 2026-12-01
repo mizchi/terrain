@@ -1,15 +1,15 @@
 ///|
 pub(all) struct TowerDungeonConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  floors : Int
-  room_size : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  floors : Int32
+  room_size : Int32
 }
 
 ///|
 pub fn TowerDungeonConfig::default() -> TowerDungeonConfig {
-  { width: 40, height: 40, max_height: 8, floors: 4, room_size: 4 }
+  { width: 40, height: 40, max_height: 8, floors: 4, room_size: 4, }
 }
 
 ///|
@@ -21,7 +21,7 @@ pub(all) struct TowerDungeonResult {
 ///|
 pub fn generate(
   config : TowerDungeonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> TowerDungeonResult {
   let w = config.width
   let h = config.height
@@ -46,8 +46,8 @@ pub fn generate(
       2
     }
     // Draw the circular floor ring
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let dist_sq = dx * dx + dy * dy
         let r_sq = radius * radius
         let ir_sq = inner_radius * inner_radius
@@ -66,8 +66,8 @@ pub fn generate(
       }
     }
     // Outer wall ring
-    for dy in -(radius + 1)..=(radius + 1) {
-      for dx in -(radius + 1)..=(radius + 1) {
+    for dy in -(radius + 1)..<=(radius + 1) {
+      for dx in -(radius + 1)..<=(radius + 1) {
         let dist_sq = dx * dx + dy * dy
         let outer_sq = (radius + 1) * (radius + 1)
         let r_sq = radius * radius
@@ -85,8 +85,8 @@ pub fn generate(
       }
     }
     // Inner wall ring (stairwell boundary)
-    for dy in -(inner_radius)..=(inner_radius) {
-      for dx in -(inner_radius)..=(inner_radius) {
+    for dy in -inner_radius..<=inner_radius {
+      for dx in -inner_radius..<=inner_radius {
         let dist_sq = dx * dx + dy * dy
         let ir_sq = inner_radius * inner_radius
         let inner_wall_sq = (inner_radius - 1) * (inner_radius - 1)
@@ -135,8 +135,8 @@ pub fn generate(
           }
         }
         // Add walls around the room
-        for dy in -1..=rs {
-          for dx in -1..=rs {
+        for dy in -1..<=rs {
+          for dx in -1..<=rs {
             let px = rx + dx
             let py = ry + dy
             if px >= 0 && px < w && py >= 0 && py < h {
@@ -167,9 +167,7 @@ pub fn generate(
           grid.set(door_x, door_y, @types.Door)
           grid.set_height(door_x, door_y, floor_height)
         }
-        rooms.push(
-          { rect: { x: rx, y: ry, w: rs, h: rs }, id: room_id },
-        )
+        rooms.push({ rect: { x: rx, y: ry, w: rs, h: rs, }, id: room_id, })
         room_id += 1
       }
     }
@@ -183,22 +181,21 @@ pub fn generate(
     let goal_center = rooms[rooms.length() - 1].rect.center()
     grid.set(goal_center.x, goal_center.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn carve_spiral_staircase(
   grid : @types.HeightGrid,
-  cx : Int,
-  cy : Int,
-  stair_radius : Int,
-  config : TowerDungeonConfig
+  cx : Int32,
+  cy : Int32,
+  stair_radius : Int32,
+  config : TowerDungeonConfig,
 ) -> Unit {
   let sr = if stair_radius < 1 { 1 } else { stair_radius }
   // Spiral staircase: walk around the center in a spiral, increasing height
   let total_steps = config.floors * 8 // steps per full revolution
-  let height_per_step = (config.max_height.to_double()) /
-    total_steps.to_double()
+  let height_per_step = config.max_height.to_double() / total_steps.to_double()
   for step in 0..<total_steps {
     let angle = step.to_double() * 6.28318 / 8.0
     let r = sr.to_double() * 0.8
@@ -215,8 +212,8 @@ fn carve_spiral_staircase(
       grid.set_height(sx, sy, clamped_h)
     }
     // Also carve adjacent cell for wider staircase
-    let sx2 = cx + ((r * 0.6) * cos_approx(angle + 0.3)).to_int()
-    let sy2 = cy + ((r * 0.6) * sin_approx(angle + 0.3)).to_int()
+    let sx2 = cx + (r * 0.6 * cos_approx(angle + 0.3)).to_int()
+    let sy2 = cy + (r * 0.6 * sin_approx(angle + 0.3)).to_int()
     if grid.in_bounds(sx2, sy2) {
       grid.set(sx2, sy2, @types.Corridor)
       grid.set_height(sx2, sy2, clamped_h)

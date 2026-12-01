@@ -5,12 +5,12 @@
 
 ///|
 pub(all) struct DelaunayConfig {
-  width : Int
-  height : Int
-  num_points : Int
-  room_min_size : Int
-  room_max_size : Int
-  corridor_width : Int
+  width : Int32
+  height : Int32
+  num_points : Int32
+  room_min_size : Int32
+  room_max_size : Int32
+  corridor_width : Int32
   extra_edge_chance : Double
 }
 
@@ -33,24 +33,27 @@ pub(all) struct DelaunayResult {
   rooms : Array[@types.Room]
 }
 
-///| A 2D point with double-precision coordinates.
+///|
+/// A 2D point with double-precision coordinates.
 priv struct DPoint {
   x : Double
   y : Double
 }
 
-///| A triangle referencing three vertex indices.
+///|
+/// A triangle referencing three vertex indices.
 priv struct Triangle {
-  v0 : Int
-  v1 : Int
-  v2 : Int
+  v0 : Int32
+  v1 : Int32
+  v2 : Int32
   mut alive : Bool
 }
 
-///| An edge between two vertex indices.
+///|
+/// An edge between two vertex indices.
 priv struct DEdge {
-  a : Int
-  b : Int
+  a : Int32
+  b : Int32
 }
 
 ///|
@@ -66,7 +69,7 @@ fn dist_sq(a : DPoint, b : DPoint) -> Double {
 }
 
 ///|
-fn abs_int(x : Int) -> Int {
+fn abs_int(x : Int32) -> Int32 {
   if x < 0 {
     -x
   } else {
@@ -74,32 +77,30 @@ fn abs_int(x : Int) -> Int {
   }
 }
 
-///| Test whether point d lies inside the circumscribed circle of triangle (a, b, c).
+///|
+/// Test whether point d lies inside the circumscribed circle of triangle (a, b, c).
 ///  Uses the standard determinant test. Returns true if d is strictly inside.
-fn in_circumcircle(
-  a : DPoint,
-  b : DPoint,
-  c : DPoint,
-  d : DPoint
-) -> Bool {
+fn in_circumcircle(a : DPoint, b : DPoint, c : DPoint, d : DPoint) -> Bool {
   let ax = a.x - d.x
   let ay = a.y - d.y
   let bx = b.x - d.x
   let by = b.y - d.y
   let cx = c.x - d.x
   let cy = c.y - d.y
-  let det = ax * (by * (cx * cx + cy * cy) - cy * (bx * bx + by * by)) - bx *
-    (ay * (cx * cx + cy * cy) - cy * (ax * ax + ay * ay)) + cx *
-    (ay * (bx * bx + by * by) - by * (ax * ax + ay * ay))
+  let det = ax * (by * (cx * cx + cy * cy) - cy * (bx * bx + by * by)) -
+    bx * (ay * (cx * cx + cy * cy) - cy * (ax * ax + ay * ay)) +
+    cx * (ay * (bx * bx + by * by) - by * (ax * ax + ay * ay))
   det > 0.0
 }
 
-///| Compute the signed area of triangle (a, b, c). Positive if CCW.
+///|
+/// Compute the signed area of triangle (a, b, c). Positive if CCW.
 fn cross2d(a : DPoint, b : DPoint, c : DPoint) -> Double {
   (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 }
 
-///| Perform incremental Delaunay triangulation.
+///|
+/// Perform incremental Delaunay triangulation.
 ///  Returns the list of triangles (some may be dead) and the points array.
 fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
   let n = points.length()
@@ -131,19 +132,19 @@ fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
   let mid_x = (min_x + max_x) / 2.0
   let mid_y = (min_y + max_y) / 2.0
   // Super-triangle vertices at indices n, n+1, n+2
-  points.push({ x: mid_x - 20.0 * dmax, y: mid_y - dmax })
-  points.push({ x: mid_x, y: mid_y + 20.0 * dmax })
-  points.push({ x: mid_x + 20.0 * dmax, y: mid_y - dmax })
+  points.push({ x: mid_x - 20.0 * dmax, y: mid_y - dmax, })
+  points.push({ x: mid_x, y: mid_y + 20.0 * dmax, })
+  points.push({ x: mid_x + 20.0 * dmax, y: mid_y - dmax, })
   let triangles : Array[Triangle] = []
-  triangles.push({ v0: n, v1: n + 1, v2: n + 2, alive: true })
+  triangles.push({ v0: n, v1: n + 1, v2: n + 2, alive: true, })
   // Insert each point
   for i in 0..<n {
     let p = points[i]
     // Find all triangles whose circumcircle contains p
-    let bad_triangles : Array[Int] = []
+    let bad_triangles : Array[Int32] = []
     for t_idx in 0..<triangles.length() {
       let tri = triangles[t_idx]
-      if not(tri.alive) {
+      if !tri.alive {
         continue
       }
       if in_circumcircle(points[tri.v0], points[tri.v1], points[tri.v2], p) {
@@ -155,9 +156,9 @@ fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
     for bt in bad_triangles {
       let tri = triangles[bt]
       let edges : Array[DEdge] = [
-        { a: tri.v0, b: tri.v1 },
-        { a: tri.v1, b: tri.v2 },
-        { a: tri.v2, b: tri.v0 },
+        { a: tri.v0, b: tri.v1, },
+        { a: tri.v1, b: tri.v2, },
+        { a: tri.v2, b: tri.v0, },
       ]
       for e in edges {
         let mut shared = false
@@ -167,9 +168,9 @@ fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
           }
           let tri2 = triangles[bt2]
           let e2s : Array[DEdge] = [
-            { a: tri2.v0, b: tri2.v1 },
-            { a: tri2.v1, b: tri2.v2 },
-            { a: tri2.v2, b: tri2.v0 },
+            { a: tri2.v0, b: tri2.v1, },
+            { a: tri2.v1, b: tri2.v2, },
+            { a: tri2.v2, b: tri2.v0, },
           ]
           for e2 in e2s {
             if (e.a == e2.a && e.b == e2.b) || (e.a == e2.b && e.b == e2.a) {
@@ -181,7 +182,7 @@ fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
             break
           }
         }
-        if not(shared) {
+        if !shared {
           boundary.push(e)
         }
       }
@@ -195,9 +196,9 @@ fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
       // Ensure CCW orientation
       let area = cross2d(points[e.a], points[e.b], points[i])
       if area > 0.0 {
-        triangles.push({ v0: e.a, v1: e.b, v2: i, alive: true })
+        triangles.push({ v0: e.a, v1: e.b, v2: i, alive: true, })
       } else {
-        triangles.push({ v0: e.b, v1: e.a, v2: i, alive: true })
+        triangles.push({ v0: e.b, v1: e.a, v2: i, alive: true, })
       }
     }
   }
@@ -214,17 +215,18 @@ fn delaunay_triangulate(points : Array[DPoint]) -> Array[Triangle] {
   triangles
 }
 
-///| Extract unique edges from alive triangles.
+///|
+/// Extract unique edges from alive triangles.
 fn extract_edges(triangles : Array[Triangle]) -> Array[DEdge] {
   let edges : Array[DEdge] = []
   for t in triangles {
-    if not(t.alive) {
+    if !t.alive {
       continue
     }
     let tri_edges : Array[DEdge] = [
-      { a: t.v0.min(t.v1), b: t.v0.max(t.v1) },
-      { a: t.v1.min(t.v2), b: t.v1.max(t.v2) },
-      { a: t.v0.min(t.v2), b: t.v0.max(t.v2) },
+      { a: t.v0.min(t.v1), b: t.v0.max(t.v1), },
+      { a: t.v1.min(t.v2), b: t.v1.max(t.v2), },
+      { a: t.v0.min(t.v2), b: t.v0.max(t.v2), },
     ]
     for e in tri_edges {
       let mut found = false
@@ -234,7 +236,7 @@ fn extract_edges(triangles : Array[Triangle]) -> Array[DEdge] {
           break
         }
       }
-      if not(found) {
+      if !found {
         edges.push(e)
       }
     }
@@ -242,14 +244,15 @@ fn extract_edges(triangles : Array[Triangle]) -> Array[DEdge] {
   edges
 }
 
-///| Filter Delaunay edges to only keep Gabriel Graph edges.
+///|
+/// Filter Delaunay edges to only keep Gabriel Graph edges.
 ///  An edge (u, v) is in the Gabriel Graph if and only if no other point
 ///  lies inside the diametral circle (circle with u-v as diameter).
 fn gabriel_filter(
   edges : Array[DEdge],
   points : Array[DPoint],
   rng : @types.RNG,
-  extra_chance : Double
+  extra_chance : Double,
 ) -> Array[DEdge] {
   let result : Array[DEdge] = []
   let n = points.length()
@@ -282,20 +285,21 @@ fn gabriel_filter(
   result
 }
 
-///| Carve a wide corridor between two points on the grid.
+///|
+/// Carve a wide corridor between two points on the grid.
 fn carve_wide_corridor(
   grid : @types.Grid2D,
-  x0 : Int,
-  y0 : Int,
-  x1 : Int,
-  y1 : Int,
-  half_width : Int,
-  tile : @types.Tile
+  x0 : Int32,
+  y0 : Int32,
+  x1 : Int32,
+  y1 : Int32,
+  half_width : Int32,
+  tile : @types.Tile,
 ) -> Unit {
   // L-shaped corridor: horizontal then vertical
   let mut cx = x0
   while cx != x1 {
-    for dy in -half_width..=half_width {
+    for dy in -half_width..<=half_width {
       if grid.in_bounds(cx, y0 + dy) {
         grid.set(cx, y0 + dy, tile)
       }
@@ -308,7 +312,7 @@ fn carve_wide_corridor(
   }
   let mut cy = y0
   while cy != y1 {
-    for dx in -half_width..=half_width {
+    for dx in -half_width..<=half_width {
       if grid.in_bounds(x1 + dx, cy) {
         grid.set(x1 + dx, cy, tile)
       }
@@ -320,8 +324,8 @@ fn carve_wide_corridor(
     }
   }
   // Final cell
-  for dx in -half_width..=half_width {
-    for dy in -half_width..=half_width {
+  for dx in -half_width..<=half_width {
+    for dy in -half_width..<=half_width {
       if grid.in_bounds(x1 + dx, y1 + dy) {
         grid.set(x1 + dx, y1 + dy, tile)
       }
@@ -329,7 +333,8 @@ fn carve_wide_corridor(
   }
 }
 
-///| Generate a dungeon using Delaunay triangulation pruned to the Gabriel Graph.
+///|
+/// Generate a dungeon using Delaunay triangulation pruned to the Gabriel Graph.
 pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
@@ -345,7 +350,7 @@ pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
         rand_double(rng) * (config.width - 2 * margin).to_double()
       let py = margin.to_double() +
         rand_double(rng) * (config.height - 2 * margin).to_double()
-      let candidate : DPoint = { x: px, y: py }
+      let candidate : DPoint = { x: px, y: py, }
       let mut too_close = false
       for existing in points {
         if dist_sq(candidate, existing) < min_dist * min_dist {
@@ -353,31 +358,34 @@ pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
           break
         }
       }
-      if not(too_close) {
+      if !too_close {
         points.push(candidate)
         placed = true
         break
       }
     }
-    if not(placed) {
+    if !placed {
       // Fallback
       let px = margin.to_double() +
         rand_double(rng) * (config.width - 2 * margin).to_double()
       let py = margin.to_double() +
         rand_double(rng) * (config.height - 2 * margin).to_double()
-      points.push({ x: px, y: py })
+      points.push({ x: px, y: py, })
     }
   }
   let n = points.length()
   if n < 2 {
-    return { grid, rooms }
+    return { grid, rooms, }
   }
   // --- Step 2: Delaunay triangulation ---
   let triangles = delaunay_triangulate(points)
   // --- Step 3: Extract edges and filter to Gabriel Graph ---
   let all_edges = extract_edges(triangles)
   let gabriel_edges = gabriel_filter(
-    all_edges, points, rng, config.extra_edge_chance,
+    all_edges,
+    points,
+    rng,
+    config.extra_edge_chance,
   )
   // --- Step 4: Place rooms at each point ---
   for i in 0..<n {
@@ -387,9 +395,9 @@ pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
     let cy = points[i].y.to_int()
     let rx = (cx - rw / 2).clamp(min=1, max=config.width - rw - 1)
     let ry = (cy - rh / 2).clamp(min=1, max=config.height - rh - 1)
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     grid.fill_rect(rect, @types.Floor)
-    rooms.push({ rect, id: i })
+    rooms.push({ rect, id: i, })
   }
   // --- Step 5: Carve corridors along Gabriel Graph edges ---
   let half_w = (config.corridor_width - 1) / 2
@@ -408,16 +416,16 @@ pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
   // Build adjacency from Gabriel edges
   let connected = Array::make(n, false)
   connected[0] = true
-  let queue : Array[Int] = [0]
+  let queue : Array[Int32] = [0]
   let mut head = 0
   while head < queue.length() {
     let cur = queue[head]
     head += 1
     for e in gabriel_edges {
-      if e.a == cur && not(connected[e.b]) {
+      if e.a == cur && !connected[e.b] {
         connected[e.b] = true
         queue.push(e.b)
-      } else if e.b == cur && not(connected[e.a]) {
+      } else if e.b == cur && !connected[e.a] {
         connected[e.a] = true
         queue.push(e.a)
       }
@@ -425,7 +433,7 @@ pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
   }
   // Connect any unreached components
   for i in 0..<n {
-    if not(connected[i]) {
+    if !connected[i] {
       // Find nearest connected point
       let mut best_j = 0
       let mut best_dist = 1.0e18
@@ -462,5 +470,5 @@ pub fn generate(config : DelaunayConfig, rng : @types.RNG) -> DelaunayResult {
   grid.set(sc.x, sc.y, @types.Start)
   let gc = rooms[goal_idx].rect.center()
   grid.set(gc.x, gc.y, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

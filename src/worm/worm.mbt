@@ -1,15 +1,15 @@
 ///|
 pub(all) struct WormConfig {
-  width : Int
-  height : Int
-  num_worms : Int
-  worm_length : Int
-  worm_min_width : Int
-  worm_max_width : Int
+  width : Int32
+  height : Int32
+  num_worms : Int32
+  worm_length : Int32
+  worm_min_width : Int32
+  worm_max_width : Int32
   turn_chance : Double
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -51,10 +51,22 @@ pub fn generate(config : WormConfig, rng : @types.RNG) -> WormResult {
     // Pick initial random direction
     let init_dir = rng.next_int(4)
     match init_dir {
-      0 => { dx = 0; dy = -1 }
-      1 => { dx = 0; dy = 1 }
-      2 => { dx = -1; dy = 0 }
-      _ => { dx = 1; dy = 0 }
+      0 => {
+        dx = 0
+        dy = -1
+      }
+      1 => {
+        dx = 0
+        dy = 1
+      }
+      2 => {
+        dx = -1
+        dy = 0
+      }
+      _ => {
+        dx = 1
+        dy = 0
+      }
     }
     let width = rng.rand_range(config.worm_min_width, config.worm_max_width + 1)
     for _ in 0..<config.worm_length {
@@ -66,19 +78,31 @@ pub fn generate(config : WormConfig, rng : @types.RNG) -> WormResult {
         let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
         let rx = (x - rw / 2).clamp(min=1, max=config.width - rw - 1)
         let ry = (y - rh / 2).clamp(min=1, max=config.height - rh - 1)
-        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+        let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
       // Maybe turn
       if rng.rand_bool(config.turn_chance) {
         let turn = rng.next_int(4)
         match turn {
-          0 => { dx = 0; dy = -1 }
-          1 => { dx = 0; dy = 1 }
-          2 => { dx = -1; dy = 0 }
-          _ => { dx = 1; dy = 0 }
+          0 => {
+            dx = 0
+            dy = -1
+          }
+          1 => {
+            dx = 0
+            dy = 1
+          }
+          2 => {
+            dx = -1
+            dy = 0
+          }
+          _ => {
+            dx = 1
+            dy = 0
+          }
         }
       }
       // Advance
@@ -90,7 +114,7 @@ pub fn generate(config : WormConfig, rng : @types.RNG) -> WormResult {
   grid.set(cx, cy, @types.Start)
   let filled = @types.flood_fill(grid, cx, cy)
   let mut max_dist = 0
-  let mut goal : @types.Point = { x: cx, y: cy }
+  let mut goal : @types.Point = { x: cx, y: cy, }
   for p in filled {
     let dist = abs(p.x - cx) + abs(p.y - cy)
     if dist > max_dist {
@@ -99,22 +123,34 @@ pub fn generate(config : WormConfig, rng : @types.RNG) -> WormResult {
     }
   }
   grid.set(goal.x, goal.y, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn carve_wide(grid : @types.Grid2D, x : Int, y : Int, width : Int) -> Unit {
+fn carve_wide(
+  grid : @types.Grid2D,
+  x : Int32,
+  y : Int32,
+  width : Int32,
+) -> Unit {
   let half = width / 2
-  for dy in -half..=half {
-    for dx in -half..=half {
+  for dy in -half..<=half {
+    for dx in -half..<=half {
       let nx = x + dx
       let ny = y + dy
-      if grid.in_bounds(nx, ny) && nx > 0 && ny > 0 && nx < grid.width - 1 &&
+      if grid.in_bounds(nx, ny) &&
+        nx > 0 &&
+        ny > 0 &&
+        nx < grid.width - 1 &&
         ny < grid.height - 1 {
         grid.set(nx, ny, @types.Floor)
       }

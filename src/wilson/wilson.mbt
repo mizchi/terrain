@@ -1,10 +1,10 @@
 ///|
 pub(all) struct WilsonConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -37,8 +37,8 @@ pub fn generate(config : WilsonConfig, rng : @types.RNG) -> WilsonResult {
   // Pick a random cell to start as "in maze"
   let first = rng.next_int(total_cells)
   in_maze[first] = true
-  let first_x = (first % maze_w) * 2 + 1
-  let first_y = (first / maze_w) * 2 + 1
+  let first_x = first % maze_w * 2 + 1
+  let first_y = first / maze_w * 2 + 1
   grid.set(first_x, first_y, @types.Corridor)
   let mut remaining = total_cells - 1
   while remaining > 0 {
@@ -49,17 +49,17 @@ pub fn generate(config : WilsonConfig, rng : @types.RNG) -> WilsonResult {
     }
     // Perform loop-erased random walk
     // path stores cell indices in order of the walk
-    let path : Array[Int] = [start_idx]
+    let path : Array[Int32] = [start_idx]
     // position_in_path maps cell index -> position in path (for loop erasure)
-    let position_in_path : Map[Int, Int] = {}
+    let position_in_path : Map[Int32, Int32] = Map([])
     position_in_path[start_idx] = 0
     let mut current = start_idx
     // Walk until we hit a cell that is in the maze
-    while not(in_maze[current]) {
+    while !in_maze[current] {
       let cx = current % maze_w
       let cy = current / maze_w
       // Get valid neighbor cells (in maze coordinates)
-      let neighbors : Array[Int] = []
+      let neighbors : Array[Int32] = []
       if cx > 0 {
         neighbors.push(cy * maze_w + (cx - 1))
       }
@@ -98,16 +98,16 @@ pub fn generate(config : WilsonConfig, rng : @types.RNG) -> WilsonResult {
     // current is in_maze; carve the path into the grid
     for i in 0..<path.length() {
       let cell_idx = path[i]
-      let cell_x = (cell_idx % maze_w) * 2 + 1
-      let cell_y = (cell_idx / maze_w) * 2 + 1
+      let cell_x = cell_idx % maze_w * 2 + 1
+      let cell_y = cell_idx / maze_w * 2 + 1
       grid.set(cell_x, cell_y, @types.Corridor)
       in_maze[cell_idx] = true
       remaining -= 1
       // Carve wall between this cell and the next in path
       if i + 1 < path.length() {
         let next_idx = path[i + 1]
-        let next_x = (next_idx % maze_w) * 2 + 1
-        let next_y = (next_idx / maze_w) * 2 + 1
+        let next_x = next_idx % maze_w * 2 + 1
+        let next_y = next_idx / maze_w * 2 + 1
         let wall_x = (cell_x + next_x) / 2
         let wall_y = (cell_y + next_y) / 2
         grid.set(wall_x, wall_y, @types.Corridor)
@@ -115,8 +115,8 @@ pub fn generate(config : WilsonConfig, rng : @types.RNG) -> WilsonResult {
         // Last cell in path connects to current (which is already in maze)
         // current is already the cell we walked into that was in_maze
         // We need to carve the wall between this cell and the in-maze cell
-        let cur_x = (current % maze_w) * 2 + 1
-        let cur_y = (current / maze_w) * 2 + 1
+        let cur_x = current % maze_w * 2 + 1
+        let cur_y = current / maze_w * 2 + 1
         let wall_x = (cell_x + cur_x) / 2
         let wall_y = (cell_y + cur_y) / 2
         grid.set(wall_x, wall_y, @types.Corridor)
@@ -128,23 +128,23 @@ pub fn generate(config : WilsonConfig, rng : @types.RNG) -> WilsonResult {
   // Start and Goal
   grid.set(1, 1, @types.Start)
   grid.set(w - 2, h - 2, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn place_rooms(
   grid : @types.Grid2D,
-  w : Int,
-  h : Int,
+  w : Int32,
+  h : Int32,
   config : WilsonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let maze_w = (w - 1) / 2
   let maze_h = (h - 1) / 2
   let rooms : Array[@types.Room] = []
   let mut room_id = 0
   for _ in 0..<(maze_w * maze_h) {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -152,7 +152,7 @@ fn place_rooms(
     let rx = rng.rand_range(1, w - rw - 1)
     let ry = rng.rand_range(1, h - rh - 1)
     if rx + rw < w && ry + rh < h {
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       let mut overlaps = false
       for r in rooms {
         let padded : @types.Rect = {
@@ -166,9 +166,9 @@ fn place_rooms(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         grid.fill_rect(rect, @types.Floor)
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         room_id += 1
       }
     }

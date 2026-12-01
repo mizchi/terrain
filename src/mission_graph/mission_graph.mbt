@@ -1,12 +1,12 @@
 ///|
 pub(all) struct MissionGraphConfig {
-  width : Int
-  height : Int
-  num_nodes : Int
+  width : Int32
+  height : Int32
+  num_nodes : Int32
   branch_chance : Double
   lock_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -29,7 +29,8 @@ pub(all) struct MissionGraphResult {
   edges : Array[@types.Edge]
 }
 
-///| Internal node for the mission graph.
+///|
+/// Internal node for the mission graph.
 priv enum MissionNodeKind {
   MStart
   MGoal
@@ -40,18 +41,19 @@ priv enum MissionNodeKind {
 
 ///|
 priv struct MissionNode {
-  id : Int
+  id : Int32
   kind : MissionNodeKind
-  children : Array[Int]
+  children : Array[Int32]
 }
 
-///| Phase 1: Generate a Dormans-style mission graph.
+///|
+/// Phase 1: Generate a Dormans-style mission graph.
 /// Linear chain with branches and lock-key pairs.
 fn build_mission_graph(
-  num_nodes : Int,
+  num_nodes : Int32,
   branch_chance : Double,
   lock_chance : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> (Array[MissionNode], Array[@types.Edge]) {
   let nodes : Array[MissionNode] = []
   let edges : Array[@types.Edge] = []
@@ -64,28 +66,28 @@ fn build_mission_graph(
     } else {
       MObjective
     }
-    nodes.push({ id: i, kind, children: [] })
+    nodes.push({ id: i, kind, children: [], })
   }
   // Connect main chain
   for i in 0..<(num_nodes - 1) {
     nodes[i].children.push(i + 1)
-    edges.push({ from: i, to: i + 1 })
+    edges.push({ from: i, to: i + 1, })
   }
   // Add branches from objective nodes
-  let branch_nodes : Array[Int] = []
+  let branch_nodes : Array[Int32] = []
   for i in 1..<(num_nodes - 1) {
     if rng.rand_bool(branch_chance) {
       let branch_id = nodes.length()
-      nodes.push({ id: branch_id, kind: MObjective, children: [] })
+      nodes.push({ id: branch_id, kind: MObjective, children: [], })
       nodes[i].children.push(branch_id)
-      edges.push({ from: i, to: branch_id })
+      edges.push({ from: i, to: branch_id, })
       branch_nodes.push(branch_id)
       // Optionally add a second level branch
       if rng.rand_bool(branch_chance * 0.4) {
         let sub_id = nodes.length()
-        nodes.push({ id: sub_id, kind: MObjective, children: [] })
+        nodes.push({ id: sub_id, kind: MObjective, children: [], })
         nodes[branch_id].children.push(sub_id)
-        edges.push({ from: branch_id, to: sub_id })
+        edges.push({ from: branch_id, to: sub_id, })
         branch_nodes.push(sub_id)
       }
     }
@@ -95,7 +97,7 @@ fn build_mission_graph(
   for i in 2..<(num_nodes - 1) {
     if rng.rand_bool(lock_chance) {
       // Turn this main-chain node into a lock
-      nodes[i] = { ..nodes[i], kind: MLock }
+      nodes[i] = { ..nodes[i], kind: MLock, }
       // Place the key: prefer a branch node reachable from an earlier main-chain node
       let mut key_placed = false
       for b in branch_nodes {
@@ -104,7 +106,7 @@ fn build_mission_graph(
         if parent >= 0 && parent < i {
           match nodes[b].kind {
             MObjective => {
-              nodes[b] = { ..nodes[b], kind: MKey }
+              nodes[b] = { ..nodes[b], kind: MKey, }
               key_placed = true
               break
             }
@@ -113,20 +115,21 @@ fn build_mission_graph(
         }
       }
       // If no branch available, create a new key side-room from an earlier node
-      if not(key_placed) {
+      if !key_placed {
         let key_parent = rng.rand_range(0, i)
         let key_id = nodes.length()
-        nodes.push({ id: key_id, kind: MKey, children: [] })
+        nodes.push({ id: key_id, kind: MKey, children: [], })
         nodes[key_parent].children.push(key_id)
-        edges.push({ from: key_parent, to: key_id })
+        edges.push({ from: key_parent, to: key_id, })
       }
     }
   }
   (nodes, edges)
 }
 
-///| Find the parent node ID for a given child node in the graph.
-fn find_parent(nodes : Array[MissionNode], child_id : Int) -> Int {
+///|
+/// Find the parent node ID for a given child node in the graph.
+fn find_parent(nodes : Array[MissionNode], child_id : Int32) -> Int32 {
   for node in nodes {
     for c in node.children {
       if c == child_id {
@@ -137,22 +140,23 @@ fn find_parent(nodes : Array[MissionNode], child_id : Int) -> Int {
   -1
 }
 
-///| Phase 2: Assign spatial positions to each node using grid-based layout.
+///|
+/// Phase 2: Assign spatial positions to each node using grid-based layout.
 /// Nodes on the main chain are spread horizontally. Branches extend vertically.
 fn layout_mission_rooms(
   nodes : Array[MissionNode],
   config : MissionGraphConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Array[@types.Room] {
   let rooms : Array[@types.Room] = []
   let margin = 2
   // Calculate grid positions for each node
   // Main chain nodes get x positions spread across the width
   // Branch nodes get positions offset vertically from their parent
-  let positions : Array[@types.Point] = Array::make(
-    nodes.length(),
-    { x: 0, y: 0 },
-  )
+  let positions : Array[@types.Point] = Array::make(nodes.length(), {
+    x: 0,
+    y: 0,
+  })
   // Find main chain length (nodes 0..num_main-1)
   let mut main_chain_len = 0
   for i in 0..<nodes.length() {
@@ -191,10 +195,10 @@ fn layout_mission_rooms(
     }
   }
   // Determine main chain by following the linear path from node 0
-  let main_chain : Array[Int] = []
+  let main_chain : Array[Int32] = []
   let mut current = 0
   let visited_main = Array::make(nodes.length(), false)
-  while current >= 0 && current < nodes.length() && not(visited_main[current]) {
+  while current >= 0 && current < nodes.length() && !visited_main[current] {
     main_chain.push(current)
     visited_main[current] = true
     // Find the next main chain node (lowest-id child that's id == current+1)
@@ -212,14 +216,15 @@ fn layout_mission_rooms(
   }
   // Layout main chain horizontally
   let x_spacing = if main_chain.length() > 1 {
-    (config.width - margin * 2 - config.room_max_size) / (main_chain.length() - 1)
+    (config.width - margin * 2 - config.room_max_size) /
+    (main_chain.length() - 1)
   } else {
     config.width / 2
   }
   for i, node_id in main_chain {
     let x = margin + i * x_spacing + config.room_max_size / 2
     let y = config.height / 2
-    positions[node_id] = { x, y }
+    positions[node_id] = { x, y, }
   }
   // Layout branch nodes: offset from their parent
   for i in 0..<nodes.length() {
@@ -245,7 +250,7 @@ fn layout_mission_rooms(
         min=margin + config.room_max_size / 2,
         max=config.height - margin - config.room_max_size / 2,
       )
-      positions[i] = { x: px, y: py }
+      positions[i] = { x: px, y: py, }
     }
   }
   // Create rooms at calculated positions
@@ -255,7 +260,7 @@ fn layout_mission_rooms(
     let rh = rng.rand_range(config.room_min_size, config.room_max_size + 1)
     let rx = (pos.x - rw / 2).clamp(min=margin, max=config.width - rw - margin)
     let ry = (pos.y - rh / 2).clamp(min=margin, max=config.height - rh - margin)
-    rooms.push({ rect: { x: rx, y: ry, w: rw, h: rh }, id: i })
+    rooms.push({ rect: { x: rx, y: ry, w: rw, h: rh, }, id: i, })
   }
   // Attempt to resolve overlaps by jittering
   for _ in 0..<30 {
@@ -285,24 +290,25 @@ fn layout_mission_rooms(
           )
           rooms[j] = {
             ..rooms[j],
-            rect: { ..rooms[j].rect, x: new_x, y: new_y },
+            rect: { ..rooms[j].rect, x: new_x, y: new_y, },
           }
         }
       }
     }
-    if not(any_overlap) {
+    if !any_overlap {
       break
     }
   }
   rooms
 }
 
-///| Phase 3: Render the mission graph onto the grid.
+///|
+/// Phase 3: Render the mission graph onto the grid.
 fn render_mission_grid(
   nodes : Array[MissionNode],
   rooms : Array[@types.Room],
   edges : Array[@types.Edge],
-  config : MissionGraphConfig
+  config : MissionGraphConfig,
 ) -> @types.Grid2D {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   // Carve rooms
@@ -325,7 +331,7 @@ fn render_mission_grid(
       }
       if is_locked {
         // Carve corridor with LockedDoor at bend point
-        let mid : @types.Point = { x: to_center.x, y: from_center.y }
+        let mid : @types.Point = { x: to_center.x, y: from_center.y, }
         grid.carve_line(from_center, mid, @types.Corridor)
         grid.carve_line(mid, to_center, @types.Corridor)
         grid.set(mid.x, mid.y, @types.LockedDoor)
@@ -353,7 +359,7 @@ fn render_mission_grid(
 ///|
 pub fn generate(
   config : MissionGraphConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> MissionGraphResult {
   let (nodes, edges) = build_mission_graph(
     config.num_nodes,
@@ -363,5 +369,5 @@ pub fn generate(
   )
   let rooms = layout_mission_rooms(nodes, config, rng)
   let grid = render_mission_grid(nodes, rooms, edges, config)
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }

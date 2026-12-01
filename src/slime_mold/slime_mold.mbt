@@ -1,12 +1,12 @@
 ///|
 pub(all) struct SlimeMoldConfig {
-  width : Int
-  height : Int
-  num_agents : Int
-  num_food : Int
-  steps : Int
-  sensor_angle : Int
-  sensor_distance : Int
+  width : Int32
+  height : Int32
+  num_agents : Int32
+  num_food : Int32
+  steps : Int32
+  sensor_angle : Int32
+  sensor_distance : Int32
   deposit_amount : Double
   decay_rate : Double
   threshold : Double
@@ -39,9 +39,10 @@ fn slime_rng_double(rng : @types.RNG) -> Double {
   (rng.next().reinterpret_as_int() & 0x7FFFFFFF).to_double() / 2147483647.0
 }
 
-///| Direction lookup table (8 directions)
+///|
+/// Direction lookup table (8 directions)
 /// Index 0=right, 1=upper-right, 2=up, 3=upper-left, 4=left, 5=lower-left, 6=down, 7=lower-right
-fn dir_dx(d : Int) -> Int {
+fn dir_dx(d : Int32) -> Int32 {
   // dx: 1, 1, 0, -1, -1, -1, 0, 1
   match d {
     0 => 1
@@ -57,7 +58,7 @@ fn dir_dx(d : Int) -> Int {
 }
 
 ///|
-fn dir_dy(d : Int) -> Int {
+fn dir_dy(d : Int32) -> Int32 {
   // dy: 0, -1, -1, -1, 0, 1, 1, 1
   match d {
     0 => 0
@@ -74,21 +75,21 @@ fn dir_dy(d : Int) -> Int {
 
 ///|
 priv struct SlimeAgent {
-  mut x : Int
-  mut y : Int
-  mut heading : Int
+  mut x : Int32
+  mut y : Int32
+  mut heading : Int32
 }
 
 ///|
 fn sense_trail(
   trail : Array[Double],
-  w : Int,
-  h : Int,
-  x : Int,
-  y : Int,
-  heading : Int,
-  offset : Int,
-  distance : Int
+  w : Int32,
+  h : Int32,
+  x : Int32,
+  y : Int32,
+  heading : Int32,
+  offset : Int32,
+  distance : Int32,
 ) -> Double {
   let d = (heading + offset + 8) % 8
   let sx = x + dir_dx(d) * distance
@@ -101,23 +102,20 @@ fn sense_trail(
 }
 
 ///|
-pub fn generate(
-  config : SlimeMoldConfig,
-  rng : @types.RNG
-) -> SlimeMoldResult {
+pub fn generate(config : SlimeMoldConfig, rng : @types.RNG) -> SlimeMoldResult {
   let w = config.width
   let h = config.height
   let grid = @types.Grid2D::make(w, h, @types.Wall)
   let trail : Array[Double] = Array::make(w * h, 0.0)
   // Place food sources and deposit initial pheromone
-  let food_positions : Array[(Int, Int)] = []
+  let food_positions : Array[(Int32, Int32)] = []
   for _f = 0; _f < config.num_food; {
     let fx = rng.rand_range(3, w - 3)
     let fy = rng.rand_range(3, h - 3)
     food_positions.push((fx, fy))
     // Deposit large trail around food
-    for dy in -2..=2 {
-      for dx in -2..=2 {
+    for dy in -2..<=2 {
+      for dx in -2..<=2 {
         let nx = fx + dx
         let ny = fy + dy
         if nx >= 0 && nx < w && ny >= 0 && ny < h {
@@ -135,7 +133,7 @@ pub fn generate(
     let ax = center_x + rng.rand_range(-3, 4)
     let ay = center_y + rng.rand_range(-3, 4)
     let ah = rng.next_int(8)
-    let agent : SlimeAgent = { x: ax, y: ay, heading: ah }
+    let agent : SlimeAgent = { x: ax, y: ay, heading: ah, }
     agents.push(agent)
     continue _a + 1
   }
@@ -188,13 +186,11 @@ pub fn generate(
         agent.heading = (agent.heading + 8 - config.sensor_angle) % 8
       } else if right > left {
         agent.heading = (agent.heading + config.sensor_angle) % 8
-      } else {
         // Equal left and right, random turn
-        if rng.rand_bool(0.5) {
-          agent.heading = (agent.heading + config.sensor_angle) % 8
-        } else {
-          agent.heading = (agent.heading + 8 - config.sensor_angle) % 8
-        }
+      } else if rng.rand_bool(0.5) {
+        agent.heading = (agent.heading + config.sensor_angle) % 8
+      } else {
+        agent.heading = (agent.heading + 8 - config.sensor_angle) % 8
       }
       // Move forward
       let nx = agent.x + dir_dx(agent.heading)
@@ -261,12 +257,12 @@ pub fn generate(
     let half = room_size / 2
     let rx = fx - half
     let ry = fy - half
-    let rect : @types.Rect = { x: rx, y: ry, w: room_size, h: room_size }
+    let rect : @types.Rect = { x: rx, y: ry, w: room_size, h: room_size, }
     grid.fill_rect(rect, @types.Floor)
-    let room : @types.Room = { rect, id: rooms.length() }
+    let room : @types.Room = { rect, id: rooms.length(), }
     rooms.push(room)
   }
   // Add small random perturbation with a final pass
   ignore(slime_rng_double(rng))
-  { grid, rooms }
+  { grid, rooms, }
 }

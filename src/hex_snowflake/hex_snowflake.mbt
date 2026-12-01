@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexSnowflakeConfig {
-  cols : Int
-  rows : Int
-  depth : Int
+  cols : Int32
+  rows : Int32
+  depth : Int32
   branch_ratio : Double
 }
 
 ///|
 pub fn HexSnowflakeConfig::default() -> HexSnowflakeConfig {
-  { cols: 30, rows: 25, depth: 4, branch_ratio: 0.6 }
+  { cols: 30, rows: 25, depth: 4, branch_ratio: 0.6, }
 }
 
 ///|
@@ -20,14 +20,14 @@ pub(all) struct HexSnowflakeResult {
 ///|
 fn snowflake_branch(
   grid : @types.HexGrid,
-  col : Int,
-  row : Int,
-  dir_idx : Int,
-  length : Int,
-  depth : Int,
-  max_depth : Int,
+  col : Int32,
+  row : Int32,
+  dir_idx : Int32,
+  length : Int32,
+  depth : Int32,
+  max_depth : Int32,
   branch_ratio : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   if depth > max_depth || length <= 0 {
     return
@@ -38,7 +38,7 @@ fn snowflake_branch(
   let mut c = col
   let mut r = row
   for _step in 0..<length {
-    if not(grid.in_bounds(c, r)) {
+    if !grid.in_bounds(c, r) {
       return
     }
     grid.set(c, r, @types.Floor)
@@ -53,7 +53,7 @@ fn snowflake_branch(
     c = next.0
     r = next.1
   }
-  if not(grid.in_bounds(c, r)) {
+  if !grid.in_bounds(c, r) {
     return
   }
   grid.set(c, r, @types.Floor)
@@ -65,7 +65,15 @@ fn snowflake_branch(
   // Branch into all 6 directions (creating symmetry)
   for d in 0..<6 {
     snowflake_branch(
-      grid, c, r, d, new_length, depth + 1, max_depth, branch_ratio, rng,
+      grid,
+      c,
+      r,
+      d,
+      new_length,
+      depth + 1,
+      max_depth,
+      branch_ratio,
+      rng,
     )
   }
 }
@@ -73,7 +81,7 @@ fn snowflake_branch(
 ///|
 pub fn generate(
   config : HexSnowflakeConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> HexSnowflakeResult {
   let cols = config.cols
   let rows = config.rows
@@ -88,7 +96,15 @@ pub fn generate(
   // Grow 6 primary arms from center
   for d in 0..<6 {
     snowflake_branch(
-      grid, cx, cy, d, arm_length, 0, config.depth, config.branch_ratio, rng,
+      grid,
+      cx,
+      cy,
+      d,
+      arm_length,
+      0,
+      config.depth,
+      config.branch_ratio,
+      rng,
     )
   }
   // Mark center as Start
@@ -99,13 +115,13 @@ pub fn generate(
   for r in 0..<rows {
     for c in 0..<cols {
       let idx = r * cols + c
-      if grid.get(c, r) != @types.Wall && not(visited[idx]) {
+      if grid.get(c, r) != @types.Wall && !visited[idx] {
         // BFS to find connected region
         let mut min_c = c
         let mut max_c = c
         let mut min_r = r
         let mut max_r = r
-        let queue : Array[(Int, Int)] = [(c, r)]
+        let queue : Array[(Int32, Int32)] = [(c, r)]
         visited[idx] = true
         let mut qi = 0
         while qi < queue.length() {
@@ -114,7 +130,7 @@ pub fn generate(
           let neighbors = grid.neighbors6(cur.0, cur.1)
           for n in neighbors {
             let nidx = n.1 * cols + n.0
-            if not(visited[nidx]) && grid.get(n.0, n.1) != @types.Wall {
+            if !visited[nidx] && grid.get(n.0, n.1) != @types.Wall {
               visited[nidx] = true
               queue.push(n)
               if n.0 < min_c {
@@ -132,15 +148,18 @@ pub fn generate(
             }
           }
         }
-        rooms.push(
-          {
-            rect: { x: min_c, y: min_r, w: max_c - min_c + 1, h: max_r - min_r + 1 },
-            id: room_id,
+        rooms.push({
+          rect: {
+            x: min_c,
+            y: min_r,
+            w: max_c - min_c + 1,
+            h: max_r - min_r + 1,
           },
-        )
+          id: room_id,
+        })
         room_id += 1
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

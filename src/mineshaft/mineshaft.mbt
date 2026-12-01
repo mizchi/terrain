@@ -1,15 +1,15 @@
 ///|
 pub(all) struct MineshaftConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  num_levels : Int
-  tunnel_count : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  num_levels : Int32
+  tunnel_count : Int32
 }
 
 ///|
 pub fn MineshaftConfig::default() -> MineshaftConfig {
-  { width: 48, height: 48, max_height: 8, num_levels: 4, tunnel_count: 4 }
+  { width: 48, height: 48, max_height: 8, num_levels: 4, tunnel_count: 4, }
 }
 
 ///|
@@ -36,8 +36,8 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
   let shaft_cy = h / 2
   let shaft_radius = 2
   // Carve elevator shaft (vertical column, low height = deep)
-  for dy in -shaft_radius..=shaft_radius {
-    for dx in -shaft_radius..=shaft_radius {
+  for dy in -shaft_radius..<=shaft_radius {
+    for dx in -shaft_radius..<=shaft_radius {
       let px = shaft_cx + dx
       let py = shaft_cy + dy
       if px >= 0 && px < w && py >= 0 && py < h {
@@ -54,21 +54,19 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
     }
   }
   // Create shaft room
-  rooms.push(
-    {
-      rect: {
-        x: shaft_cx - shaft_radius,
-        y: shaft_cy - shaft_radius,
-        w: shaft_radius * 2 + 1,
-        h: shaft_radius * 2 + 1,
-      },
-      id: room_id,
+  rooms.push({
+    rect: {
+      x: shaft_cx - shaft_radius,
+      y: shaft_cy - shaft_radius,
+      w: shaft_radius * 2 + 1,
+      h: shaft_radius * 2 + 1,
     },
-  )
+    id: room_id,
+  })
   room_id += 1
   // Generate mine levels at different heights
   // Each level radiates tunnels from the shaft in cardinal/diagonal directions
-  let level_heights : Array[Int] = []
+  let level_heights : Array[Int32] = []
   for i in 0..<config.num_levels {
     let level_h = (i + 1) * config.max_height / (config.num_levels + 1)
     level_heights.push(level_h)
@@ -94,8 +92,8 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
     // Carve landing room
     let landing_size = 3
     let half_l = landing_size / 2
-    for dy in -half_l..=half_l {
-      for dx in -half_l..=half_l {
+    for dy in -half_l..<=half_l {
+      for dx in -half_l..<=half_l {
         let px = landing_cx + dx
         let py = landing_cy + dy
         if px >= 0 && px < w && py >= 0 && py < h {
@@ -110,17 +108,15 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
         }
       }
     }
-    rooms.push(
-      {
-        rect: {
-          x: landing_cx - half_l,
-          y: landing_cy - half_l,
-          w: landing_size,
-          h: landing_size,
-        },
-        id: room_id,
+    rooms.push({
+      rect: {
+        x: landing_cx - half_l,
+        y: landing_cy - half_l,
+        w: landing_size,
+        h: landing_size,
       },
-    )
+      id: room_id,
+    })
     room_id += 1
     // Connect landing to shaft via corridor
     carve_corridor(
@@ -174,7 +170,7 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
         // Scatter ore veins (Key tiles) along tunnels
         if rng.rand_bool(0.08) {
           // Place ore on an adjacent wall
-          let ore_dirs : Array[(Int, Int)] = [
+          let ore_dirs : Array[(Int32, Int32)] = [
             (1, 0),
             (-1, 0),
             (0, 1),
@@ -195,8 +191,8 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
       if rng.rand_bool(0.6) {
         let chamber_size = rng.rand_range(2, 4)
         let half_c = chamber_size / 2
-        for dy in -half_c..=half_c {
-          for dx in -half_c..=half_c {
+        for dy in -half_c..<=half_c {
+          for dx in -half_c..<=half_c {
             let px = tx + dx
             let py = ty + dy
             if px >= 1 && px < w - 1 && py >= 1 && py < h - 1 {
@@ -212,17 +208,15 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
             }
           }
         }
-        rooms.push(
-          {
-            rect: {
-              x: tx - half_c,
-              y: ty - half_c,
-              w: chamber_size + 1,
-              h: chamber_size + 1,
-            },
-            id: room_id,
+        rooms.push({
+          rect: {
+            x: tx - half_c,
+            y: ty - half_c,
+            w: chamber_size + 1,
+            h: chamber_size + 1,
           },
-        )
+          id: room_id,
+        })
         room_id += 1
       }
     }
@@ -250,15 +244,15 @@ pub fn generate(config : MineshaftConfig, rng : @types.RNG) -> MineshaftResult {
     }
   }
   grid.set(best_gx, best_gy, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
 fn generate_tunnel_directions(
-  count : Int,
-  rng : @types.RNG
-) -> Array[(Int, Int)] {
-  let all_dirs : Array[(Int, Int)] = [
+  count : Int32,
+  rng : @types.RNG,
+) -> Array[(Int32, Int32)] {
+  let all_dirs : Array[(Int32, Int32)] = [
     (1, 0),
     (-1, 0),
     (0, 1),
@@ -269,7 +263,7 @@ fn generate_tunnel_directions(
     (-1, -1),
   ]
   rng.rand_shuffle(all_dirs)
-  let result : Array[(Int, Int)] = []
+  let result : Array[(Int32, Int32)] = []
   let n = count.min(all_dirs.length())
   for i in 0..<n {
     result.push(all_dirs[i])
@@ -280,13 +274,13 @@ fn generate_tunnel_directions(
 ///|
 fn carve_corridor(
   grid : @types.HeightGrid,
-  x0 : Int,
-  y0 : Int,
-  x1 : Int,
-  y1 : Int,
-  level_h : Int,
-  w : Int,
-  h : Int
+  x0 : Int32,
+  y0 : Int32,
+  x1 : Int32,
+  y1 : Int32,
+  level_h : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   let mut x = x0
   let mut y = y0
@@ -314,6 +308,10 @@ fn carve_corridor(
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }

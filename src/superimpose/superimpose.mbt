@@ -1,16 +1,16 @@
 ///|
 pub(all) struct SuperimposeConfig {
-  width : Int
-  height : Int
-  num_stamps : Int
-  rect_weight : Int
-  circle_weight : Int
-  corridor_h_weight : Int
-  corridor_v_weight : Int
-  stamp_min_size : Int
-  stamp_max_size : Int
-  corridor_min_len : Int
-  corridor_max_len : Int
+  width : Int32
+  height : Int32
+  num_stamps : Int32
+  rect_weight : Int32
+  circle_weight : Int32
+  corridor_h_weight : Int32
+  corridor_v_weight : Int32
+  stamp_min_size : Int32
+  stamp_max_size : Int32
+  corridor_min_len : Int32
+  corridor_max_len : Int32
 }
 
 ///|
@@ -39,7 +39,7 @@ pub(all) struct SuperimposeResult {
 ///|
 pub fn generate(
   config : SuperimposeConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> SuperimposeResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
@@ -56,9 +56,9 @@ pub fn generate(
       let h = rng.rand_range(config.stamp_min_size, config.stamp_max_size + 1)
       let x = rng.rand_range(1, config.width - w - 1)
       let y = rng.rand_range(1, config.height - h - 1)
-      let rect : @types.Rect = { x, y, w, h }
+      let rect : @types.Rect = { x, y, w, h, }
       grid.fill_rect(rect, @types.Floor)
-      rooms.push({ rect, id: room_id })
+      rooms.push({ rect, id: room_id, })
       room_id += 1
     } else if roll < config.rect_weight + config.circle_weight {
       // Circle stamp
@@ -82,17 +82,23 @@ pub fn generate(
     } else if roll <
       config.rect_weight + config.circle_weight + config.corridor_h_weight {
       // Horizontal corridor
-      let clen = rng.rand_range(config.corridor_min_len, config.corridor_max_len + 1)
+      let clen = rng.rand_range(
+        config.corridor_min_len,
+        config.corridor_max_len + 1,
+      )
       let x = rng.rand_range(1, (config.width - clen - 1).max(2))
       let y = rng.rand_range(1, config.height - 2)
-      let rect : @types.Rect = { x, y, w: clen, h: 1 }
+      let rect : @types.Rect = { x, y, w: clen, h: 1, }
       grid.fill_rect(rect, @types.Floor)
     } else {
       // Vertical corridor
-      let clen = rng.rand_range(config.corridor_min_len, config.corridor_max_len + 1)
+      let clen = rng.rand_range(
+        config.corridor_min_len,
+        config.corridor_max_len + 1,
+      )
       let x = rng.rand_range(1, config.width - 2)
       let y = rng.rand_range(1, (config.height - clen - 1).max(2))
-      let rect : @types.Rect = { x, y, w: 1, h: clen }
+      let rect : @types.Rect = { x, y, w: 1, h: clen, }
       grid.fill_rect(rect, @types.Floor)
     }
   }
@@ -114,27 +120,34 @@ pub fn generate(
     }
   }
   grid.set(goal.x, goal.y, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
 fn carve_circle(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int,
-  radius : Int
+  cx : Int32,
+  cy : Int32,
+  radius : Int32,
 ) -> Unit {
-  for dy in -radius..=radius {
-    for dx in -radius..=radius {
+  for dy in -radius..<=radius {
+    for dx in -radius..<=radius {
       if dx * dx + dy * dy <= radius * radius {
         let x = cx + dx
         let y = cy + dy
-        if grid.in_bounds(x, y) && x > 0 && y > 0 && x < grid.width - 1 &&
+        if grid.in_bounds(x, y) &&
+          x > 0 &&
+          y > 0 &&
+          x < grid.width - 1 &&
           y < grid.height - 1 {
           grid.set(x, y, @types.Floor)
         }
@@ -144,35 +157,39 @@ fn carve_circle(
 }
 
 ///|
-fn find_nearest_floor(grid : @types.Grid2D, cx : Int, cy : Int) -> @types.Point {
+fn find_nearest_floor(
+  grid : @types.Grid2D,
+  cx : Int32,
+  cy : Int32,
+) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         if abs(dx) + abs(dy) != radius {
           continue
         }
         let x = cx + dx
         let y = cy + dy
         if grid.in_bounds(x, y) && grid.get(x, y) == @types.Floor {
-          return { x, y }
+          return { x, y, }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }
 
 ///|
 fn ensure_connectivity(
   grid : @types.Grid2D,
-  config : SuperimposeConfig
+  config : SuperimposeConfig,
 ) -> Unit {
   let visited = Array::make(config.width * config.height, false)
   let components : Array[Array[@types.Point]] = []
   for y in 1..<(config.height - 1) {
     for x in 1..<(config.width - 1) {
       let idx = y * config.width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * config.width + p.x] = true

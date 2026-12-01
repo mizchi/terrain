@@ -1,15 +1,15 @@
 ///|
 pub(all) struct CliffDungeonConfig {
-  width : Int
-  height : Int
-  max_height : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
   cliff_chance : Double
-  room_count : Int
+  room_count : Int32
 }
 
 ///|
 pub fn CliffDungeonConfig::default() -> CliffDungeonConfig {
-  { width: 48, height: 48, max_height: 6, cliff_chance: 0.4, room_count: 8 }
+  { width: 48, height: 48, max_height: 6, cliff_chance: 0.4, room_count: 8, }
 }
 
 ///|
@@ -21,7 +21,7 @@ pub(all) struct CliffDungeonResult {
 ///|
 pub fn generate(
   config : CliffDungeonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> CliffDungeonResult {
   let w = config.width
   let h = config.height
@@ -39,13 +39,13 @@ pub fn generate(
   for i in 0..<config.room_count {
     let mut placed = false
     let mut attempts = 0
-    while not(placed) && attempts < 100 {
+    while !placed && attempts < 100 {
       attempts += 1
       let rw = rng.rand_range(min_room_size, max_room_size + 1)
       let rh = rng.rand_range(min_room_size, max_room_size + 1)
       let rx = rng.rand_range(1, w - rw - 1)
       let ry = rng.rand_range(1, h - rh - 1)
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       // Check no overlap with existing rooms (with 1-cell buffer)
       let mut overlaps = false
       for r in rooms {
@@ -60,7 +60,7 @@ pub fn generate(
           break
         }
       }
-      if not(overlaps) {
+      if !overlaps {
         // Assign a height level for this room
         let room_height = rng.rand_range(0, config.max_height)
         // Carve room
@@ -72,7 +72,7 @@ pub fn generate(
             grid.set_height(px, py, room_height)
           }
         }
-        rooms.push({ rect, id: i })
+        rooms.push({ rect, id: i, })
         placed = true
       }
     }
@@ -96,7 +96,7 @@ pub fn generate(
     let goal_c = rooms[rooms.length() - 1].rect.center()
     grid.set(goal_c.x, goal_c.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -104,8 +104,8 @@ fn carve_height_corridor(
   grid : @types.HeightGrid,
   from : @types.Point,
   to : @types.Point,
-  from_h : Int,
-  to_h : Int
+  from_h : Int32,
+  to_h : Int32,
 ) -> Unit {
   // Horizontal segment
   let mut x = from.x
@@ -167,7 +167,7 @@ fn carve_height_corridor(
 fn add_cliff_faces(
   grid : @types.HeightGrid,
   config : CliffDungeonConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   let w = config.width
   let h = config.height
@@ -177,7 +177,7 @@ fn add_cliff_faces(
     for x in 0..<w {
       if grid.get(x, y) == @types.Wall {
         let mut max_neighbor_h = 0
-        let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
         for d in dirs {
           let nx = x + d.0
           let ny = y + d.1
@@ -204,6 +204,10 @@ fn add_cliff_faces(
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }

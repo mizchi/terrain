@@ -1,8 +1,8 @@
 ///|
 pub(all) struct ErosionConfig {
-  width : Int
-  height : Int
-  num_drops : Int
+  width : Int32
+  height : Int32
+  num_drops : Int32
   erosion_strength : Double
   deposition_rate : Double
   threshold : Double
@@ -23,7 +23,7 @@ pub fn ErosionConfig::default() -> ErosionConfig {
 ///|
 pub(all) struct ErosionResult {
   grid : @types.Grid2D
-  rivers : Int
+  rivers : Int32
 }
 
 ///|
@@ -36,7 +36,15 @@ pub fn generate(config : ErosionConfig, rng : @types.RNG) -> ErosionResult {
   let flow_count = Array::make(w * h, 0)
   // Simulate water drops
   for _ in 0..<config.num_drops {
-    simulate_drop(hmap, flow_count, w, h, config.erosion_strength, config.deposition_rate, rng)
+    simulate_drop(
+      hmap,
+      flow_count,
+      w,
+      h,
+      config.erosion_strength,
+      config.deposition_rate,
+      rng,
+    )
   }
   // Normalize heightmap to 0..1
   normalize(hmap)
@@ -72,11 +80,11 @@ pub fn generate(config : ErosionConfig, rng : @types.RNG) -> ErosionResult {
   ensure_connectivity(grid, w, h)
   // Place Start and Goal
   place_start_goal(grid, w, h)
-  { grid, rivers }
+  { grid, rivers, }
 }
 
 ///|
-fn generate_heightmap(w : Int, h : Int, rng : @types.RNG) -> Array[Double] {
+fn generate_heightmap(w : Int32, h : Int32, rng : @types.RNG) -> Array[Double] {
   let hmap = Array::make(w * h, 0.0)
   // Generate permutation table for value noise
   let perm = generate_perm(rng)
@@ -95,7 +103,7 @@ fn generate_heightmap(w : Int, h : Int, rng : @types.RNG) -> Array[Double] {
 }
 
 ///|
-fn generate_perm(rng : @types.RNG) -> Array[Int] {
+fn generate_perm(rng : @types.RNG) -> Array[Int32] {
   let perm = Array::makei(512, fn(i) { i % 256 })
   for i = 255; i > 0; {
     let j = rng.next_int(i + 1)
@@ -109,7 +117,7 @@ fn generate_perm(rng : @types.RNG) -> Array[Int] {
 }
 
 ///|
-fn value_noise(perm : Array[Int], x : Double, y : Double) -> Double {
+fn value_noise(perm : Array[Int32], x : Double, y : Double) -> Double {
   let xi = x.to_int()
   let yi = y.to_int()
   let xf = x - xi.to_double()
@@ -128,7 +136,7 @@ fn value_noise(perm : Array[Int], x : Double, y : Double) -> Double {
 }
 
 ///|
-fn hash_to_double(perm : Array[Int], x : Int, y : Int) -> Double {
+fn hash_to_double(perm : Array[Int32], x : Int32, y : Int32) -> Double {
   let h = perm[perm[x % 256] + y % 256]
   h.to_double() / 255.0 * 2.0 - 1.0
 }
@@ -140,11 +148,11 @@ fn lerp(a : Double, b : Double, t : Double) -> Double {
 
 ///|
 fn fbm(
-  perm : Array[Int],
+  perm : Array[Int32],
   x : Double,
   y : Double,
-  octaves : Int,
-  persistence : Double
+  octaves : Int32,
+  persistence : Double,
 ) -> Double {
   let mut total = 0.0
   let mut amplitude = 1.0
@@ -182,12 +190,12 @@ fn normalize(hmap : Array[Double]) -> Unit {
 ///|
 fn simulate_drop(
   hmap : Array[Double],
-  flow_count : Array[Int],
-  w : Int,
-  h : Int,
+  flow_count : Array[Int32],
+  w : Int32,
+  h : Int32,
   erosion_strength : Double,
   deposition_rate : Double,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> Unit {
   let mut x = rng.rand_range(1, w - 1)
   let mut y = rng.rand_range(1, h - 1)
@@ -199,7 +207,7 @@ fn simulate_drop(
     flow_count[idx] += 1
     let current_height = hmap[idx]
     // Find steepest descent among 4 neighbors
-    let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+    let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     let mut best_dx = 0
     let mut best_dy = 0
     let mut best_h = current_height
@@ -244,19 +252,23 @@ fn simulate_drop(
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn ensure_connectivity(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
+fn ensure_connectivity(grid : @types.Grid2D, w : Int32, h : Int32) -> Unit {
   let visited = Array::make(w * h, false)
   let components : Array[Array[@types.Point]] = []
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
       let idx = y * w + x
       let t = grid.get(x, y)
-      if not(visited[idx]) &&
+      if !visited[idx] &&
         (t == @types.Floor || t == @types.Water || t == @types.Corridor) {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
@@ -283,8 +295,8 @@ fn ensure_connectivity(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
     }
     // Find closest pair between component i and largest
     let mut best_dist = 999999
-    let mut best_a : @types.Point = { x: 0, y: 0 }
-    let mut best_b : @types.Point = { x: 0, y: 0 }
+    let mut best_a : @types.Point = { x: 0, y: 0, }
+    let mut best_b : @types.Point = { x: 0, y: 0, }
     let step_i = (components[i].length() / 20).max(1)
     let step_l = (components[largest_idx].length() / 20).max(1)
     let mut ii = 0
@@ -308,12 +320,12 @@ fn ensure_connectivity(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
 }
 
 ///|
-fn place_start_goal(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
+fn place_start_goal(grid : @types.Grid2D, w : Int32, h : Int32) -> Unit {
   let mut start_set = false
   let mut goal_set = false
   for y in 1..<(h - 1) {
     for x in 1..<(w - 1) {
-      if not(start_set) && grid.get(x, y) == @types.Floor {
+      if !start_set && grid.get(x, y) == @types.Floor {
         grid.set(x, y, @types.Start)
         start_set = true
       }
@@ -321,7 +333,7 @@ fn place_start_goal(grid : @types.Grid2D, w : Int, h : Int) -> Unit {
   }
   for y = h - 2; y > 0; y = y - 1 {
     for x = w - 2; x > 0; x = x - 1 {
-      if not(goal_set) && grid.get(x, y) == @types.Floor {
+      if !goal_set && grid.get(x, y) == @types.Floor {
         grid.set(x, y, @types.Goal)
         goal_set = true
       }

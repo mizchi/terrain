@@ -1,13 +1,13 @@
 ///|
 pub(all) struct PlatformerConfig {
-  width : Int
-  height : Int
-  num_platforms : Int
-  platform_min_len : Int
-  platform_max_len : Int
+  width : Int32
+  height : Int32
+  num_platforms : Int32
+  platform_min_len : Int32
+  platform_max_len : Int32
   ladder_chance : Double
   gap_chance : Double
-  water_level : Int
+  water_level : Int32
 }
 
 ///|
@@ -32,13 +32,16 @@ pub(all) struct PlatformerResult {
 
 ///|
 priv struct Platform {
-  x : Int
-  y : Int
-  len : Int
+  x : Int32
+  y : Int32
+  len : Int32
 }
 
 ///|
-pub fn generate(config : PlatformerConfig, rng : @types.RNG) -> PlatformerResult {
+pub fn generate(
+  config : PlatformerConfig,
+  rng : @types.RNG,
+) -> PlatformerResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Empty)
   let rooms : Array[@types.Room] = []
   // Fill bottom with water
@@ -55,17 +58,15 @@ pub fn generate(config : PlatformerConfig, rng : @types.RNG) -> PlatformerResult
   // Generate platforms at varying heights
   let platforms : Array[Platform] = []
   // Add ground as first platform
-  platforms.push({ x: 0, y: ground_y, len: config.width })
-  rooms.push(
-    {
-      rect: { x: 0, y: ground_y, w: config.width, h: 1 },
-      id: 0,
-    },
-  )
+  platforms.push({ x: 0, y: ground_y, len: config.width, })
+  rooms.push({ rect: { x: 0, y: ground_y, w: config.width, h: 1, }, id: 0, })
   // Place additional platforms
   let usable_height = ground_y - 2 // leave top margin
   for i in 0..<config.num_platforms {
-    let plat_len = rng.rand_range(config.platform_min_len, config.platform_max_len + 1)
+    let plat_len = rng.rand_range(
+      config.platform_min_len,
+      config.platform_max_len + 1,
+    )
     let plat_x = rng.rand_range(1, config.width - plat_len - 1)
     // Distribute platforms vertically
     let min_y = 2
@@ -88,13 +89,11 @@ pub fn generate(config : PlatformerConfig, rng : @types.RNG) -> PlatformerResult
         grid.set(plat_x + plat_len - 1, plat_y + 1, @types.Wall)
       }
     }
-    platforms.push({ x: plat_x, y: plat_y, len: plat_len })
-    rooms.push(
-      {
-        rect: { x: plat_x, y: plat_y, w: plat_len, h: 1 },
-        id: i + 1,
-      },
-    )
+    platforms.push({ x: plat_x, y: plat_y, len: plat_len, })
+    rooms.push({
+      rect: { x: plat_x, y: plat_y, w: plat_len, h: 1, },
+      id: i + 1,
+    })
   }
   // Place ladders connecting platforms
   // Sort platforms by y coordinate (top to bottom)
@@ -109,7 +108,7 @@ pub fn generate(config : PlatformerConfig, rng : @types.RNG) -> PlatformerResult
   }
   // Connect adjacent platforms with ladders
   for i in 0..<(sorted_platforms.length() - 1) {
-    if not(rng.rand_bool(config.ladder_chance)) {
+    if !rng.rand_bool(config.ladder_chance) {
       continue
     }
     let upper = sorted_platforms[i]
@@ -141,7 +140,7 @@ pub fn generate(config : PlatformerConfig, rng : @types.RNG) -> PlatformerResult
   // Find lowest non-ground platform
   let mut found_connection = false
   for i in 0..<sorted_platforms.length() {
-    if sorted_platforms[i].y < ground_y && not(found_connection) {
+    if sorted_platforms[i].y < ground_y && !found_connection {
       let plat = sorted_platforms[i]
       let ladder_x = plat.x + plat.len / 2
       for y in (plat.y + 1)..<ground_y {
@@ -155,5 +154,5 @@ pub fn generate(config : PlatformerConfig, rng : @types.RNG) -> PlatformerResult
   // Place Start at left side of ground, Goal at right side
   grid.set(1, ground_y - 1, @types.Start)
   grid.set(config.width - 2, ground_y - 1, @types.Goal)
-  { grid, rooms }
+  { grid, rooms, }
 }

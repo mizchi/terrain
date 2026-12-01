@@ -1,15 +1,21 @@
 ///|
 pub(all) struct SeasonalForestConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   density_min : Double
   density_max : Double
-  num_clearings : Int
+  num_clearings : Int32
 }
 
 ///|
 pub fn SeasonalForestConfig::default() -> SeasonalForestConfig {
-  { width: 50, height: 30, density_min: 0.1, density_max: 0.7, num_clearings: 5 }
+  {
+    width: 50,
+    height: 30,
+    density_min: 0.1,
+    density_max: 0.7,
+    num_clearings: 5,
+  }
 }
 
 ///|
@@ -21,7 +27,7 @@ pub(all) struct SeasonalForestResult {
 ///|
 pub fn generate(
   config : SeasonalForestConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> SeasonalForestResult {
   let w = config.width
   let h = config.height
@@ -57,7 +63,7 @@ pub fn generate(
     let rh = rng.rand_range(3, 5)
     let rx = rng.rand_range(2, w - rw - 2)
     let ry = rng.rand_range(2, h - rh - 2)
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     // Clear the room area
     for cy in ry..<(ry + rh) {
       for cx in rx..<(rx + rw) {
@@ -66,7 +72,7 @@ pub fn generate(
         }
       }
     }
-    rooms.push({ rect, id: room_id })
+    rooms.push({ rect, id: room_id, })
     room_id += 1
   }
   // Create winding paths (Corridor) between clearings
@@ -87,14 +93,7 @@ pub fn generate(
     let sy = h - 2 // Start from south
     let ex = rng.rand_range(2, w - 2)
     let ey = 1 // End at north
-    carve_winding_path(
-      grid,
-      { x: sx, y: sy },
-      { x: ex, y: ey },
-      rng,
-      w,
-      h,
-    )
+    carve_winding_path(grid, { x: sx, y: sy, }, { x: ex, y: ey, }, rng, w, h)
   }
   // Place Start in south, Goal in north
   let start_pos = find_floor_near(grid, w / 2, h - 3)
@@ -103,7 +102,7 @@ pub fn generate(
   if goal_pos.x != start_pos.x || goal_pos.y != start_pos.y {
     grid.set(goal_pos.x, goal_pos.y, @types.Goal)
   }
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -112,8 +111,8 @@ fn carve_winding_path(
   from : @types.Point,
   to : @types.Point,
   rng : @types.RNG,
-  w : Int,
-  h : Int
+  w : Int32,
+  h : Int32,
 ) -> Unit {
   let mut x = from.x
   let mut y = from.y
@@ -134,20 +133,18 @@ fn carve_winding_path(
         x = nx
         y = ny
       }
-    } else {
       // Move toward target
-      if x != to.x && (y == to.y || rng.rand_bool(0.5)) {
-        if x < to.x {
-          x += 1
-        } else {
-          x -= 1
-        }
-      } else if y != to.y {
-        if y < to.y {
-          y += 1
-        } else {
-          y -= 1
-        }
+    } else if x != to.x && (y == to.y || rng.rand_bool(0.5)) {
+      if x < to.x {
+        x += 1
+      } else {
+        x -= 1
+      }
+    } else if y != to.y {
+      if y < to.y {
+        y += 1
+      } else {
+        y -= 1
       }
     }
   }
@@ -159,12 +156,12 @@ fn carve_winding_path(
 ///|
 fn find_floor_near(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int
+  cx : Int32,
+  cy : Int32,
 ) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let adx = if dx < 0 { -dx } else { dx }
         let ady = if dy < 0 { -dy } else { dy }
         if adx + ady != radius {
@@ -175,11 +172,11 @@ fn find_floor_near(
         if grid.in_bounds(x, y) {
           let t = grid.get(x, y)
           if t == @types.Floor || t == @types.Corridor {
-            return { x, y }
+            return { x, y, }
           }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

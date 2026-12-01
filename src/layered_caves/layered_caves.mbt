@@ -1,28 +1,28 @@
 ///|
 pub(all) struct LayeredCavesConfig {
-  width : Int
-  height : Int
-  depth : Int
+  width : Int32
+  height : Int32
+  depth : Int32
   connectivity : Double
 }
 
 ///|
 pub fn LayeredCavesConfig::default() -> LayeredCavesConfig {
-  { width: 40, height: 20, depth: 3, connectivity: 0.3 }
+  { width: 40, height: 20, depth: 3, connectivity: 0.3, }
 }
 
 ///|
 pub(all) struct LayeredCavesResult {
   grid : @types.Grid3D
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
 fn generate_cave_layer(
   layer : @types.Grid2D,
-  width : Int,
-  height : Int,
-  rng : @types.RNG
+  width : Int32,
+  height : Int32,
+  rng : @types.RNG,
 ) -> Unit {
   let initial_fill = 0.45
   let iterations = 5
@@ -46,10 +46,8 @@ fn generate_cave_layer(
           if walls < birth_threshold {
             layer.set(x, y, @types.Floor)
           }
-        } else {
-          if walls >= survival_threshold {
-            layer.set(x, y, @types.Wall)
-          }
+        } else if walls >= survival_threshold {
+          layer.set(x, y, @types.Wall)
         }
       }
     }
@@ -59,10 +57,13 @@ fn generate_cave_layer(
 ///|
 pub fn generate(
   config : LayeredCavesConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> LayeredCavesResult {
   let grid = @types.Grid3D::make(
-    config.width, config.height, config.depth, @types.Wall,
+    config.width,
+    config.height,
+    config.depth,
+    @types.Wall,
   )
   // Generate cave on each layer
   for z in 0..<config.depth {
@@ -77,7 +78,7 @@ pub fn generate(
       for x in 1..<(config.width - 1) {
         if grid.get(x, y, z) == @types.Floor &&
           grid.get(x, y, z + 1) == @types.Floor {
-          candidates.push({ x, y })
+          candidates.push({ x, y, })
         }
       }
     }
@@ -91,7 +92,11 @@ pub fn generate(
       // Place Door tiles at a fraction of candidate positions
       let num_connections = {
         let n = (candidates.length().to_double() * config.connectivity).to_int()
-        if n < 1 { 1 } else { n }
+        if n < 1 {
+          1
+        } else {
+          n
+        }
       }
       rng.rand_shuffle(candidates)
       let limit = if num_connections < candidates.length() {
@@ -118,5 +123,5 @@ pub fn generate(
       }
     }
   }
-  { grid, open_cells }
+  { grid, open_cells, }
 }

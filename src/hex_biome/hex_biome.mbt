@@ -1,14 +1,14 @@
 ///|
 pub(all) struct HexBiomeConfig {
-  cols : Int
-  rows : Int
-  num_regions : Int
+  cols : Int32
+  rows : Int32
+  num_regions : Int32
   road_chance : Double
 }
 
 ///|
 pub fn HexBiomeConfig::default() -> HexBiomeConfig {
-  { cols: 25, rows: 20, num_regions: 6, road_chance: 0.5 }
+  { cols: 25, rows: 20, num_regions: 6, road_chance: 0.5, }
 }
 
 ///|
@@ -18,7 +18,7 @@ pub(all) struct HexBiomeResult {
 }
 
 ///|
-fn biome_hex_dist(c1 : Int, r1 : Int, c2 : Int, r2 : Int) -> Int {
+fn biome_hex_dist(c1 : Int32, r1 : Int32, c2 : Int32, r2 : Int32) -> Int32 {
   let x1 = c1 - (r1 - (r1 & 1)) / 2
   let z1 = r1
   let y1 = -x1 - z1
@@ -39,16 +39,13 @@ fn biome_hex_dist(c1 : Int, r1 : Int, c2 : Int, r2 : Int) -> Int {
 }
 
 ///|
-pub fn generate(
-  config : HexBiomeConfig,
-  rng : @types.RNG
-) -> HexBiomeResult {
+pub fn generate(config : HexBiomeConfig, rng : @types.RNG) -> HexBiomeResult {
   let cols = config.cols
   let rows = config.rows
   let grid = @types.HexGrid::make(cols, rows, @types.Wall)
   let rooms : Array[@types.Room] = []
   // Place seed points for Voronoi regions
-  let seeds : Array[(Int, Int)] = []
+  let seeds : Array[(Int32, Int32)] = []
   let biome_tiles : Array[@types.Tile] = [
     @types.Floor, // plains
     @types.Wall, // mountains
@@ -72,7 +69,7 @@ pub fn generate(
           break
         }
       }
-      if not(too_close) {
+      if !too_close {
         seeds.push((c, r))
         break
       }
@@ -81,7 +78,7 @@ pub fn generate(
   }
   let actual = seeds.length()
   if actual == 0 {
-    return { grid, rooms }
+    return { grid, rooms, }
   }
   // Assign biome type to each seed
   let region_biome : Array[@types.Tile] = []
@@ -107,7 +104,7 @@ pub fn generate(
   }
   // Build roads between adjacent regions
   // First find region adjacencies
-  let adjacency : Array[(Int, Int)] = []
+  let adjacency : Array[(Int32, Int32)] = []
   for r in 0..<rows {
     for c in 0..<cols {
       let my_region = region_map[r * cols + c]
@@ -125,7 +122,7 @@ pub fn generate(
               break
             }
           }
-          if not(found) {
+          if !found {
             adjacency.push((a, b))
           }
         }
@@ -134,7 +131,7 @@ pub fn generate(
   }
   // Draw roads between adjacent region centers
   for adj in adjacency {
-    if not(rng.rand_bool(config.road_chance)) {
+    if !rng.rand_bool(config.road_chance) {
       continue
     }
     let s1 = seeds[adj.0]
@@ -192,18 +189,16 @@ pub fn generate(
   }
   for i in 0..<actual {
     if region_has_cells[i] {
-      rooms.push(
-        {
-          rect: {
-            x: region_min_c[i],
-            y: region_min_r[i],
-            w: region_max_c[i] - region_min_c[i] + 1,
-            h: region_max_r[i] - region_min_r[i] + 1,
-          },
-          id: i,
+      rooms.push({
+        rect: {
+          x: region_min_c[i],
+          y: region_min_r[i],
+          w: region_max_c[i] - region_min_c[i] + 1,
+          h: region_max_r[i] - region_min_r[i] + 1,
         },
-      )
+        id: i,
+      })
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,10 +1,10 @@
 ///|
 pub(all) struct CanyonConfig {
-  width : Int
-  height : Int
-  max_height : Int
-  canyon_width : Int
-  num_bridges : Int
+  width : Int32
+  height : Int32
+  max_height : Int32
+  canyon_width : Int32
+  num_bridges : Int32
   cave_chance : Double
 }
 
@@ -92,7 +92,7 @@ pub fn generate(config : CanyonConfig, rng : @types.RNG) -> CanyonResult {
     }
   }
   // Carve caves into canyon walls at various heights
-  let cave_positions : Array[(Int, Int, Int)] = [] // (x, y, side) side: 0=left, 1=right
+  let cave_positions : Array[(Int32, Int32, Int32)] = [] // (x, y, side) side: 0=left, 1=right
   for y in 2..<(h - 2) {
     let center = canyon_center_x[y]
     // Try left wall cave
@@ -123,7 +123,9 @@ pub fn generate(config : CanyonConfig, rng : @types.RNG) -> CanyonResult {
     let start_x = if side == 0 { cave_x - cave_w } else { cave_x + 1 }
     let start_y = cave_y - cave_h / 2
     // Check bounds
-    if start_x < 0 || start_x + cave_w >= w || start_y < 0 ||
+    if start_x < 0 ||
+      start_x + cave_w >= w ||
+      start_y < 0 ||
       start_y + cave_h >= h {
       continue
     }
@@ -147,7 +149,7 @@ pub fn generate(config : CanyonConfig, rng : @types.RNG) -> CanyonResult {
         break
       }
     }
-    if not(overlaps) {
+    if !overlaps {
       // Carve the cave
       for dy in 0..<cave_h {
         for dx in 0..<cave_w {
@@ -164,7 +166,7 @@ pub fn generate(config : CanyonConfig, rng : @types.RNG) -> CanyonResult {
         grid.set(cave_x, cave_y, @types.Door)
         grid.set_height(cave_x, cave_y, cave_height)
       }
-      rooms.push({ rect: cave_rect, id: room_id })
+      rooms.push({ rect: cave_rect, id: room_id, })
       room_id += 1
     }
   }
@@ -180,7 +182,7 @@ pub fn generate(config : CanyonConfig, rng : @types.RNG) -> CanyonResult {
     // Bridge spans from left wall to right wall
     let bridge_start_x = center - half_canyon - 1
     let bridge_end_x = center + half_canyon
-    for x in bridge_start_x..=bridge_end_x {
+    for x in bridge_start_x..<=bridge_end_x {
       if grid.in_bounds(x, bridge_y) {
         let cur_tile = grid.get(x, bridge_y)
         // Only bridge over canyon floor/water, don't overwrite walls
@@ -233,5 +235,5 @@ pub fn generate(config : CanyonConfig, rng : @types.RNG) -> CanyonResult {
     grid.set_height(goal_center, h - 2, ledge_height)
   }
   ignore(room_id)
-  { grid, rooms }
+  { grid, rooms, }
 }

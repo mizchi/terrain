@@ -1,8 +1,8 @@
 ///|
 pub(all) struct RidgedConfig {
-  width : Int
-  height : Int
-  octaves : Int
+  width : Int32
+  height : Int32
+  octaves : Int32
   scale : Double
   persistence : Double
   lacunarity : Double
@@ -27,7 +27,7 @@ pub fn RidgedConfig::default() -> RidgedConfig {
 ///|
 pub(all) struct RidgedResult {
   grid : @types.Grid2D
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
@@ -46,7 +46,12 @@ pub fn generate(config : RidgedConfig, rng : @types.RNG) -> RidgedResult {
       let nx = x.to_double() * config.scale + offset_x
       let ny = y.to_double() * config.scale + offset_y
       let value = ridged_multifractal(
-        perm, nx, ny, config.octaves, config.persistence, config.lacunarity,
+        perm,
+        nx,
+        ny,
+        config.octaves,
+        config.persistence,
+        config.lacunarity,
         config.sharpness,
       )
       if value > config.threshold {
@@ -61,18 +66,18 @@ pub fn generate(config : RidgedConfig, rng : @types.RNG) -> RidgedResult {
   if open_cells > 0 {
     place_start_goal(grid, config.width, config.height)
   }
-  { grid, open_cells }
+  { grid, open_cells, }
 }
 
 ///|
 fn ridged_multifractal(
-  perm : Array[Int],
+  perm : Array[Int32],
   x : Double,
   y : Double,
-  octaves : Int,
+  octaves : Int32,
   persistence : Double,
   lacunarity : Double,
-  sharpness : Double
+  sharpness : Double,
 ) -> Double {
   let mut total = 0.0
   let mut amplitude = 1.0
@@ -135,7 +140,7 @@ fn abs_double(x : Double) -> Double {
 }
 
 ///|
-fn abs_int(x : Int) -> Int {
+fn abs_int(x : Int32) -> Int32 {
   if x < 0 {
     -x
   } else {
@@ -146,7 +151,7 @@ fn abs_int(x : Int) -> Int {
 // Value noise implementation
 
 ///|
-fn generate_perm(rng : @types.RNG) -> Array[Int] {
+fn generate_perm(rng : @types.RNG) -> Array[Int32] {
   let perm = Array::makei(512, fn(i) { i % 256 })
   for i = 255; i > 0; {
     let j = rng.next_int(i + 1)
@@ -160,7 +165,7 @@ fn generate_perm(rng : @types.RNG) -> Array[Int] {
 }
 
 ///|
-fn value_noise(perm : Array[Int], x : Double, y : Double) -> Double {
+fn value_noise(perm : Array[Int32], x : Double, y : Double) -> Double {
   let xi = x.to_int()
   let yi = y.to_int()
   let xf = x - xi.to_double()
@@ -179,7 +184,7 @@ fn value_noise(perm : Array[Int], x : Double, y : Double) -> Double {
 }
 
 ///|
-fn hash_to_double(perm : Array[Int], x : Int, y : Int) -> Double {
+fn hash_to_double(perm : Array[Int32], x : Int32, y : Int32) -> Double {
   let h = perm[perm[x % 256] + y % 256]
   h.to_double() / 255.0 * 2.0 - 1.0
 }
@@ -192,15 +197,15 @@ fn lerp(a : Double, b : Double, t : Double) -> Double {
 ///|
 fn ensure_connectivity(
   grid : @types.Grid2D,
-  width : Int,
-  height : Int
+  width : Int32,
+  height : Int32,
 ) -> Unit {
   let visited = Array::make(width * height, false)
   let components : Array[Array[@types.Point]] = []
   for y in 1..<(height - 1) {
     for x in 1..<(width - 1) {
       let idx = y * width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * width + p.x] = true
@@ -225,8 +230,8 @@ fn ensure_connectivity(
       continue
     }
     let mut best_dist = 999999
-    let mut best_a : @types.Point = { x: 0, y: 0 }
-    let mut best_b : @types.Point = { x: 0, y: 0 }
+    let mut best_a : @types.Point = { x: 0, y: 0, }
+    let mut best_b : @types.Point = { x: 0, y: 0, }
     let step_i = (components[i].length() / 20).max(1)
     let step_l = (components[largest_idx].length() / 20).max(1)
     let mut ii = 0
@@ -250,7 +255,11 @@ fn ensure_connectivity(
 }
 
 ///|
-fn place_start_goal(grid : @types.Grid2D, width : Int, height : Int) -> Unit {
+fn place_start_goal(
+  grid : @types.Grid2D,
+  width : Int32,
+  height : Int32,
+) -> Unit {
   let cx = width / 2
   let cy = height / 2
   let start = find_nearest_floor(grid, cx, cy, width, height)
@@ -271,26 +280,26 @@ fn place_start_goal(grid : @types.Grid2D, width : Int, height : Int) -> Unit {
 ///|
 fn find_nearest_floor(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int,
-  width : Int,
-  height : Int
+  cx : Int32,
+  cy : Int32,
+  width : Int32,
+  height : Int32,
 ) -> @types.Point {
   ignore(width)
   ignore(height)
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         if abs_int(dx) + abs_int(dy) != radius {
           continue
         }
         let x = cx + dx
         let y = cy + dy
         if grid.in_bounds(x, y) && grid.get(x, y) == @types.Floor {
-          return { x, y }
+          return { x, y, }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

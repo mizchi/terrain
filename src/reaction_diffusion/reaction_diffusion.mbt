@@ -1,8 +1,8 @@
 ///|
 pub(all) struct ReactionDiffusionConfig {
-  width : Int
-  height : Int
-  iterations : Int
+  width : Int32
+  height : Int32
+  iterations : Int32
   du : Double
   dv : Double
   feed : Double
@@ -29,13 +29,13 @@ pub fn ReactionDiffusionConfig::default() -> ReactionDiffusionConfig {
 ///|
 pub(all) struct ReactionDiffusionResult {
   grid : @types.Grid2D
-  open_cells : Int
+  open_cells : Int32
 }
 
 ///|
 pub fn generate(
   config : ReactionDiffusionConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> ReactionDiffusionResult {
   let w = config.width
   let h = config.height
@@ -49,8 +49,8 @@ pub fn generate(
     let cx = rng.rand_range(3, w - 3)
     let cy = rng.rand_range(3, h - 3)
     // Place a small square of V
-    for dy in -2..=2 {
-      for dx in -2..=2 {
+    for dy in -2..<=2 {
+      for dx in -2..<=2 {
         let nx = cx + dx
         let ny = cy + dy
         if nx >= 0 && nx < w && ny >= 0 && ny < h {
@@ -79,7 +79,7 @@ pub fn generate(
           (config.du * lap_u - uvv + config.feed * (1.0 - u_val)) * config.dt
         new_v[idx] = v_val +
           (config.dv * lap_v + uvv - (config.kill + config.feed) * v_val) *
-            config.dt
+          config.dt
         // Clamp values
         if new_u[idx] < 0.0 {
           new_u[idx] = 0.0
@@ -123,29 +123,29 @@ pub fn generate(
   if open_cells > 0 {
     place_start_goal(grid, w, h)
   }
-  { grid, open_cells }
+  { grid, open_cells, }
 }
 
 ///|
 fn laplacian(
   field : Array[Double],
-  x : Int,
-  y : Int,
-  w : Int,
-  h : Int
+  x : Int32,
+  y : Int32,
+  w : Int32,
+  h : Int32,
 ) -> Double {
   let idx = y * w + x
   let center = field[idx]
   // Use wrapped boundary (toroidal)
-  let left = field[y * w + ((x - 1 + w) % w)]
-  let right = field[y * w + ((x + 1) % w)]
-  let up = field[((y - 1 + h) % h) * w + x]
-  let down = field[((y + 1) % h) * w + x]
+  let left = field[y * w + (x - 1 + w) % w]
+  let right = field[y * w + (x + 1) % w]
+  let up = field[(y - 1 + h) % h * w + x]
+  let down = field[(y + 1) % h * w + x]
   left + right + up + down - 4.0 * center
 }
 
 ///|
-fn abs_int(x : Int) -> Int {
+fn abs_int(x : Int32) -> Int32 {
   if x < 0 {
     -x
   } else {
@@ -156,15 +156,15 @@ fn abs_int(x : Int) -> Int {
 ///|
 fn ensure_connectivity(
   grid : @types.Grid2D,
-  width : Int,
-  height : Int
+  width : Int32,
+  height : Int32,
 ) -> Unit {
   let visited = Array::make(width * height, false)
   let components : Array[Array[@types.Point]] = []
   for y in 1..<(height - 1) {
     for x in 1..<(width - 1) {
       let idx = y * width + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         let comp = @types.flood_fill(grid, x, y)
         for p in comp {
           visited[p.y * width + p.x] = true
@@ -189,8 +189,8 @@ fn ensure_connectivity(
       continue
     }
     let mut best_dist = 999999
-    let mut best_a : @types.Point = { x: 0, y: 0 }
-    let mut best_b : @types.Point = { x: 0, y: 0 }
+    let mut best_a : @types.Point = { x: 0, y: 0, }
+    let mut best_b : @types.Point = { x: 0, y: 0, }
     let step_i = (components[i].length() / 20).max(1)
     let step_l = (components[largest_idx].length() / 20).max(1)
     let mut ii = 0
@@ -214,7 +214,11 @@ fn ensure_connectivity(
 }
 
 ///|
-fn place_start_goal(grid : @types.Grid2D, width : Int, height : Int) -> Unit {
+fn place_start_goal(
+  grid : @types.Grid2D,
+  width : Int32,
+  height : Int32,
+) -> Unit {
   let cx = width / 2
   let cy = height / 2
   let start = find_nearest_floor(grid, cx, cy)
@@ -235,22 +239,22 @@ fn place_start_goal(grid : @types.Grid2D, width : Int, height : Int) -> Unit {
 ///|
 fn find_nearest_floor(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int
+  cx : Int32,
+  cy : Int32,
 ) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         if abs_int(dx) + abs_int(dy) != radius {
           continue
         }
         let x = cx + dx
         let y = cy + dy
         if grid.in_bounds(x, y) && grid.get(x, y) == @types.Floor {
-          return { x, y }
+          return { x, y, }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }

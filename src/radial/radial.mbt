@@ -1,10 +1,10 @@
 ///|
 pub(all) struct RadialConfig {
-  width : Int
-  height : Int
-  num_rings : Int
-  sectors_per_ring : Int
-  ring_width : Int
+  width : Int32
+  height : Int32
+  num_rings : Int32
+  sectors_per_ring : Int32
+  ring_width : Int32
   spoke_chance : Double
   gap_chance : Double
 }
@@ -42,10 +42,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
   let mut room_id = 0
   // Phase 1: Carve ring sectors as rooms
   // ring_rooms[ring][sector] = room_id or -1
-  let ring_rooms = Array::make(
-    config.num_rings * config.sectors_per_ring,
-    -1,
-  )
+  let ring_rooms = Array::make(config.num_rings * config.sectors_per_ring, -1)
   for ring in 0..<config.num_rings {
     let inner_r = ring * (config.ring_width + 1) + 2
     let outer_r = inner_r + config.ring_width - 1
@@ -65,15 +62,24 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
           let dx = x - cx
           let dy = y - cy
           let dist_sq = dx * dx + dy * dy
-          if dist_sq >= inner_r * inner_r && dist_sq <= (outer_r + 1) * (outer_r + 1) {
+          if dist_sq >= inner_r * inner_r &&
+            dist_sq <= (outer_r + 1) * (outer_r + 1) {
             // Determine sector via atan2-like quadrant mapping
             let s = get_sector(dx, dy, config.sectors_per_ring)
             if s == sector {
               grid.set(x, y, @types.Floor)
-              if x < min_x { min_x = x }
-              if y < min_y { min_y = y }
-              if x > max_x { max_x = x }
-              if y > max_y { max_y = y }
+              if x < min_x {
+                min_x = x
+              }
+              if y < min_y {
+                min_y = y
+              }
+              if x > max_x {
+                max_x = x
+              }
+              if y > max_y {
+                max_y = y
+              }
               carved = true
             }
           }
@@ -86,7 +92,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
           w: max_x - min_x + 1,
           h: max_y - min_y + 1,
         }
-        rooms.push({ rect, id: room_id })
+        rooms.push({ rect, id: room_id, })
         ring_rooms[ring * config.sectors_per_ring + sector] = room_id
         room_id += 1
       }
@@ -94,7 +100,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
   }
   // Phase 2: Add spokes (radial corridors connecting rings)
   for sector in 0..<config.sectors_per_ring {
-    if not(rng.rand_bool(config.spoke_chance)) {
+    if !rng.rand_bool(config.spoke_chance) {
       continue
     }
     for ring in 0..<(config.num_rings - 1) {
@@ -104,7 +110,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
         let c1 = rooms[r1_id].rect.center()
         let c2 = rooms[r2_id].rect.center()
         grid.carve_l_corridor(c1, c2, @types.Corridor)
-        edges.push({ from: r1_id, to: r2_id })
+        edges.push({ from: r1_id, to: r2_id, })
       }
     }
   }
@@ -115,7 +121,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
       let r1_id = ring_rooms[ring * config.sectors_per_ring + sector]
       let r2_id = ring_rooms[ring * config.sectors_per_ring + next_sector]
       if r1_id >= 0 && r2_id >= 0 {
-        edges.push({ from: r1_id, to: r2_id })
+        edges.push({ from: r1_id, to: r2_id, })
       }
     }
   }
@@ -123,15 +129,15 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
   // If disconnected, add corridors
   if rooms.length() > 1 {
     let visited = Array::make(rooms.length(), false)
-    let queue : Array[Int] = [0]
+    let queue : Array[Int32] = [0]
     visited[0] = true
     while queue.length() > 0 {
       let cur = queue.unsafe_pop()
       for e in edges {
-        if e.from == cur && not(visited[e.to]) {
+        if e.from == cur && !visited[e.to] {
           visited[e.to] = true
           queue.push(e.to)
-        } else if e.to == cur && not(visited[e.from]) {
+        } else if e.to == cur && !visited[e.from] {
           visited[e.from] = true
           queue.push(e.from)
         }
@@ -139,7 +145,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
     }
     // Connect any unvisited rooms to nearest visited room
     for i in 0..<rooms.length() {
-      if not(visited[i]) {
+      if !visited[i] {
         let mut best_j = 0
         let mut best_dist = 99999
         let ci = rooms[i].rect.center()
@@ -155,7 +161,7 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
         }
         let cj = rooms[best_j].rect.center()
         grid.carve_l_corridor(ci, cj, @types.Corridor)
-        edges.push({ from: i, to: best_j })
+        edges.push({ from: i, to: best_j, })
         visited[i] = true
       }
     }
@@ -167,34 +173,39 @@ pub fn generate(config : RadialConfig, rng : @types.RNG) -> RadialResult {
     let rid = ring_rooms[sector]
     if rid >= 0 {
       let c = rooms[rid].rect.center()
-      grid.carve_l_corridor({ x: cx, y: cy }, c, @types.Corridor)
+      grid.carve_l_corridor({ x: cx, y: cy, }, c, @types.Corridor)
       break
     }
   }
   // Find room in outermost ring
   let mut goal_placed = false
   for sector in 0..<config.sectors_per_ring {
-    let rid = ring_rooms[(config.num_rings - 1) * config.sectors_per_ring + sector]
-    if rid >= 0 && not(goal_placed) {
+    let rid = ring_rooms[(config.num_rings - 1) * config.sectors_per_ring +
+      sector]
+    if rid >= 0 && !goal_placed {
       let c = rooms[rid].rect.center()
       grid.set(c.x, c.y, @types.Goal)
       goal_placed = true
     }
   }
-  if not(goal_placed) && rooms.length() > 1 {
+  if !goal_placed && rooms.length() > 1 {
     let c = rooms[rooms.length() - 1].rect.center()
     grid.set(c.x, c.y, @types.Goal)
   }
-  { grid, rooms, edges }
+  { grid, rooms, edges, }
 }
 
 ///|
-fn abs(x : Int) -> Int {
-  if x < 0 { -x } else { x }
+fn abs(x : Int32) -> Int32 {
+  if x < 0 {
+    -x
+  } else {
+    x
+  }
 }
 
 ///|
-fn get_sector(dx : Int, dy : Int, num_sectors : Int) -> Int {
+fn get_sector(dx : Int32, dy : Int32, num_sectors : Int32) -> Int32 {
   // Map (dx, dy) to sector index using atan2 approximation
   // Normalize angle to [0, 1) range
   // Simple approach: use octant-based mapping for 8 sectors
@@ -207,7 +218,7 @@ fn get_sector(dx : Int, dy : Int, num_sectors : Int) -> Int {
 }
 
 ///|
-fn atan2_approx(y : Int, x : Int) -> Int {
+fn atan2_approx(y : Int32, x : Int32) -> Int32 {
   // Returns angle in [0, 65536) representing [0, 2*pi)
   // Using octant-based integer atan2
   let ax = if x < 0 { -x } else { x }
@@ -221,16 +232,30 @@ fn atan2_approx(y : Int, x : Int) -> Int {
   // Map to correct octant
   let angle = if x >= 0 && y >= 0 {
     // Quadrant 1 (0 to 16384)
-    if ax >= ay { base } else { 16384 - base }
+    if ax >= ay {
+      base
+    } else {
+      16384 - base
+    }
   } else if x < 0 && y >= 0 {
     // Quadrant 2 (16384 to 32768)
-    if ax <= ay { 16384 + base } else { 32768 - base }
+    if ax <= ay {
+      16384 + base
+    } else {
+      32768 - base
+    }
   } else if x < 0 && y < 0 {
     // Quadrant 3 (32768 to 49152)
-    if ax >= ay { 32768 + base } else { 49152 - base }
-  } else {
+    if ax >= ay {
+      32768 + base
+    } else {
+      49152 - base
+    }
     // Quadrant 4 (49152 to 65536)
-    if ax <= ay { 49152 + base } else { 65536 - base }
+  } else if ax <= ay {
+    49152 + base
+  } else {
+    65536 - base
   }
   angle % 65536
 }

@@ -1,14 +1,14 @@
 ///|
 pub(all) struct UnderwaterBaseConfig {
-  width : Int
-  height : Int
-  depth : Int
+  width : Int32
+  height : Int32
+  depth : Int32
   room_density : Double
 }
 
 ///|
 pub fn UnderwaterBaseConfig::default() -> UnderwaterBaseConfig {
-  { width: 40, height: 20, depth: 4, room_density: 0.4 }
+  { width: 40, height: 20, depth: 4, room_density: 0.4, }
 }
 
 ///|
@@ -20,10 +20,10 @@ pub(all) struct UnderwaterBaseResult {
 ///|
 fn try_place_room(
   grid : @types.Grid3D,
-  z : Int,
+  z : Int32,
   rect : @types.Rect,
   rooms : Array[@types.Room],
-  room_id : Int
+  room_id : Int32,
 ) -> Bool {
   // Check bounds
   if rect.x < 1 ||
@@ -55,14 +55,14 @@ fn try_place_room(
       }
     }
   }
-  rooms.push({ rect, id: room_id })
+  rooms.push({ rect, id: room_id, })
   true
 }
 
 ///|
 pub fn generate(
   config : UnderwaterBaseConfig,
-  rng : @types.RNG
+  rng : @types.RNG,
 ) -> UnderwaterBaseResult {
   let width = config.width
   let height = config.height
@@ -98,7 +98,7 @@ pub fn generate(
       let rh = rng.rand_range(min_room_size, max_room_size + 1)
       let rx = rng.rand_range(1, width - rw - 1)
       let ry = rng.rand_range(1, height - rh - 1)
-      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+      let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
       if try_place_room(grid, z, rect, rooms, room_id) {
         room_id += 1
         // Check if we have enough rooms for this layer
@@ -164,12 +164,12 @@ pub fn generate(
     let cx = width / 2 + rng.rand_range(-3, 4)
     let cy = height / 2 + rng.rand_range(-3, 4)
     // Carve vertical shaft
-    for dz in z..=(z + 1) {
+    for dz in z..<=(z + 1) {
       if grid.get(cx, cy, dz) == @types.Water {
         grid.set(cx, cy, dz, @types.Door)
       }
       // Ensure surrounding cells are accessible
-      let dirs : Array[(Int, Int)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+      let dirs : Array[(Int32, Int32)] = [(-1, 0), (1, 0), (0, -1), (0, 1)]
       for d in dirs {
         let nx = cx + d.0
         let ny = cy + d.1
@@ -181,5 +181,5 @@ pub fn generate(
       }
     }
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

@@ -1,13 +1,13 @@
 ///|
 pub(all) struct LsystemConfig {
-  width : Int
-  height : Int
-  iterations : Int
-  segment_length : Int
-  turn_angle : Int
+  width : Int32
+  height : Int32
+  iterations : Int32
+  segment_length : Int32
+  turn_angle : Int32
   room_chance : Double
-  room_min_size : Int
-  room_max_size : Int
+  room_min_size : Int32
+  room_max_size : Int32
 }
 
 ///|
@@ -31,16 +31,18 @@ pub(all) struct LsystemResult {
 }
 
 // Turtle state for L-system interpretation
+
 ///|
 priv struct TurtleState {
-  mut x : Int
-  mut y : Int
-  mut dir : Int // 0=right, 1=down, 2=left, 3=up
+  mut x : Int32
+  mut y : Int32
+  mut dir : Int32 // 0=right, 1=down, 2=left, 3=up
 }
 
 // Direction vectors: 0=right, 1=down, 2=left, 3=up
+
 ///|
-fn dir_dx(dir : Int) -> Int {
+fn dir_dx(dir : Int32) -> Int32 {
   match dir % 4 {
     0 => 1
     1 => 0
@@ -51,7 +53,7 @@ fn dir_dx(dir : Int) -> Int {
 }
 
 ///|
-fn dir_dy(dir : Int) -> Int {
+fn dir_dy(dir : Int32) -> Int32 {
   match dir % 4 {
     0 => 0
     1 => 1
@@ -62,14 +64,14 @@ fn dir_dy(dir : Int) -> Int {
 }
 
 ///|
-fn expand_lsystem(iterations : Int) -> String {
+fn expand_lsystem(iterations : Int32) -> String {
   // Rule: F -> F[+F]F[-F]F (branching corridors)
   // We represent the string as a StringBuilder and expand char by char
-  let current = StringBuilder::new()
+  let current = StringBuilder::StringBuilder()
   current.write_char('F')
   let mut current_str = current.to_string()
   for _ in 0..<iterations {
-    let next = StringBuilder::new()
+    let next = StringBuilder::StringBuilder()
     let chars = current_str.to_array()
     for c in chars {
       if c == 'F' {
@@ -88,10 +90,7 @@ fn expand_lsystem(iterations : Int) -> String {
 }
 
 ///|
-pub fn generate(
-  config : LsystemConfig,
-  rng : @types.RNG
-) -> LsystemResult {
+pub fn generate(config : LsystemConfig, rng : @types.RNG) -> LsystemResult {
   let grid = @types.Grid2D::make(config.width, config.height, @types.Wall)
   let rooms : Array[@types.Room] = []
   // Expand L-system string
@@ -104,9 +103,9 @@ pub fn generate(
     dir: 0,
   }
   // Stack for push/pop
-  let stack_x : Array[Int] = []
-  let stack_y : Array[Int] = []
-  let stack_dir : Array[Int] = []
+  let stack_x : Array[Int32] = []
+  let stack_y : Array[Int32] = []
+  let stack_dir : Array[Int32] = []
   // Track branch points for room placement
   let branch_points : Array[@types.Point] = []
   // Interpret the L-system string
@@ -137,37 +136,34 @@ pub fn generate(
           turtle.y = config.height - 1
         }
       }
-      '+' => {
+      '+' =>
         // Turn right
         turtle.dir = (turtle.dir + config.turn_angle) % 4
-      }
-      '-' => {
+      '-' =>
         // Turn left
         turtle.dir = (turtle.dir - config.turn_angle + 4) % 4
-      }
       '[' => {
         // Push state
         stack_x.push(turtle.x)
         stack_y.push(turtle.y)
         stack_dir.push(turtle.dir)
         // Record branch point
-        branch_points.push({ x: turtle.x, y: turtle.y })
+        branch_points.push({ x: turtle.x, y: turtle.y, })
       }
-      ']' => {
+      ']' =>
         // Pop state
         if stack_x.length() > 0 {
           turtle.x = stack_x.pop().unwrap()
           turtle.y = stack_y.pop().unwrap()
           turtle.dir = stack_dir.pop().unwrap()
         }
-      }
       _ => ()
     }
   }
   // Place rooms at branch points with room_chance
   let mut room_id = 0
   for bp in branch_points {
-    if not(rng.rand_bool(config.room_chance)) {
+    if !rng.rand_bool(config.room_chance) {
       continue
     }
     let rw = rng.rand_range(config.room_min_size, config.room_max_size + 1)
@@ -176,15 +172,17 @@ pub fn generate(
     let rx = bp.x - rw / 2
     let ry = bp.y - rh / 2
     // Check bounds
-    if rx < 1 || ry < 1 || rx + rw >= config.width - 1 || ry + rh >= config.height -
-    1 {
+    if rx < 1 ||
+      ry < 1 ||
+      rx + rw >= config.width - 1 ||
+      ry + rh >= config.height - 1 {
       continue
     }
-    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh }
+    let rect : @types.Rect = { x: rx, y: ry, w: rw, h: rh, }
     // Carve room
     grid.fill_rect(rect, @types.Floor)
-    rooms.push({ rect, id: room_id })
+    rooms.push({ rect, id: room_id, })
     room_id += 1
   }
-  { grid, rooms }
+  { grid, rooms, }
 }

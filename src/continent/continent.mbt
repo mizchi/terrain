@@ -1,14 +1,14 @@
 ///|
 pub(all) struct ContinentConfig {
-  width : Int
-  height : Int
+  width : Int32
+  height : Int32
   land_ratio : Double
-  num_biomes : Int
+  num_biomes : Int32
 }
 
 ///|
 pub fn ContinentConfig::default() -> ContinentConfig {
-  { width: 60, height: 40, land_ratio: 0.5, num_biomes: 4 }
+  { width: 60, height: 40, land_ratio: 0.5, num_biomes: 4, }
 }
 
 ///|
@@ -18,10 +18,7 @@ pub(all) struct ContinentResult {
 }
 
 ///|
-pub fn generate(
-  config : ContinentConfig,
-  rng : @types.RNG
-) -> ContinentResult {
+pub fn generate(config : ContinentConfig, rng : @types.RNG) -> ContinentResult {
   let w = config.width
   let h = config.height
   let grid = @types.Grid2D::make(w, h, @types.Water)
@@ -29,7 +26,7 @@ pub fn generate(
   let cy = h / 2
   // Maximum radius for the land mass based on land_ratio
   let max_dim = if w < h { w } else { h }
-  let base_radius = (max_dim.to_double() * config.land_ratio * 0.5)
+  let base_radius = max_dim.to_double() * config.land_ratio * 0.5
   // Generate land mass using distance from center with noise
   for y in 0..<h {
     for x in 0..<w {
@@ -111,7 +108,7 @@ pub fn generate(
   }
   // Find rooms (contiguous land regions)
   let rooms = find_land_rooms(grid, w, h)
-  { grid, rooms }
+  { grid, rooms, }
 }
 
 ///|
@@ -127,10 +124,10 @@ fn sqrt(x : Double) -> Double {
 }
 
 ///|
-fn count_land(grid : @types.Grid2D, x : Int, y : Int) -> Int {
+fn count_land(grid : @types.Grid2D, x : Int32, y : Int32) -> Int32 {
   let mut count = 0
-  for dy in -1..=1 {
-    for dx in -1..=1 {
+  for dy in -1..<=1 {
+    for dx in -1..<=1 {
       if dx == 0 && dy == 0 {
         continue
       }
@@ -147,15 +144,15 @@ fn count_land(grid : @types.Grid2D, x : Int, y : Int) -> Int {
 ///|
 fn find_tile_near(
   grid : @types.Grid2D,
-  cx : Int,
-  cy : Int,
+  cx : Int32,
+  cy : Int32,
   tile : @types.Tile,
-  _w : Int,
-  _h : Int
+  _w : Int32,
+  _h : Int32,
 ) -> @types.Point {
   for radius in 0..<(grid.width + grid.height) {
-    for dy in -radius..=radius {
-      for dx in -radius..=radius {
+    for dy in -radius..<=radius {
+      for dx in -radius..<=radius {
         let adx = if dx < 0 { -dx } else { dx }
         let ady = if dy < 0 { -dy } else { dy }
         if adx + ady != radius {
@@ -164,19 +161,19 @@ fn find_tile_near(
         let x = cx + dx
         let y = cy + dy
         if grid.in_bounds(x, y) && grid.get(x, y) == tile {
-          return { x, y }
+          return { x, y, }
         }
       }
     }
   }
-  { x: cx, y: cy }
+  { x: cx, y: cy, }
 }
 
 ///|
 fn find_land_rooms(
   grid : @types.Grid2D,
-  w : Int,
-  h : Int
+  w : Int32,
+  h : Int32,
 ) -> Array[@types.Room] {
   let visited = Array::make(w * h, false)
   let rooms : Array[@types.Room] = []
@@ -184,14 +181,14 @@ fn find_land_rooms(
   for y in 0..<h {
     for x in 0..<w {
       let idx = y * w + x
-      if not(visited[idx]) && grid.get(x, y) == @types.Floor {
+      if !visited[idx] && grid.get(x, y) == @types.Floor {
         // Flood fill to find contiguous region
         let mut min_x = w
         let mut min_y = h
         let mut max_x = 0
         let mut max_y = 0
         let mut count = 0
-        let stack : Array[@types.Point] = [{ x, y }]
+        let stack : Array[@types.Point] = [{ x, y, }]
         visited[idx] = true
         while stack.length() > 0 {
           let p = stack.pop().unwrap()
@@ -211,24 +208,22 @@ fn find_land_rooms(
           let neighbors = grid.neighbors4(p.x, p.y)
           for n in neighbors {
             let ni = n.y * w + n.x
-            if not(visited[ni]) && grid.get(n.x, n.y) == @types.Floor {
+            if !visited[ni] && grid.get(n.x, n.y) == @types.Floor {
               visited[ni] = true
               stack.push(n)
             }
           }
         }
         if count > 4 {
-          rooms.push(
-            {
-              rect: {
-                x: min_x,
-                y: min_y,
-                w: max_x - min_x + 1,
-                h: max_y - min_y + 1,
-              },
-              id: room_id,
+          rooms.push({
+            rect: {
+              x: min_x,
+              y: min_y,
+              w: max_x - min_x + 1,
+              h: max_y - min_y + 1,
             },
-          )
+            id: room_id,
+          })
           room_id += 1
         }
       }
